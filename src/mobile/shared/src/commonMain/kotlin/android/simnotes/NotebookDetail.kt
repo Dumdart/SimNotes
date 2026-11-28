@@ -6,6 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +49,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,8 +94,8 @@ internal fun NotebookDetail(
         popping[note.id] = scale
         scope.launch {
             try {
-                scale.animateTo(1.05f, tween(85))
-                scale.animateTo(0.95f, tween(95))
+                scale.animateTo(1.05f, tween(240))
+                scale.animateTo(0.95f, tween(280))
             } finally {
                 popping.remove(note.id)
             }
@@ -99,7 +107,22 @@ internal fun NotebookDetail(
             save { store.setDone(notebook.id, note.id, false) }
         }
     } else {
-        Column(Modifier.fillMaxSize()) {
+        var composerBounds by remember { mutableStateOf(Rect.Zero) }
+        fun dismissComposer() {
+            focus.clearFocus()
+            composing = false
+        }
+        Column(
+            Modifier.fillMaxSize().pointerInput(composing) {
+                if (composing) {
+                    awaitEachGesture {
+                        // Observe outside presses without consuming the tapped control's gesture.
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        if (!composerBounds.contains(down.position)) dismissComposer()
+                    }
+                }
+            },
+        ) {
             LazyColumn(state = activeScroll, modifier = Modifier.weight(1f, fill = false)) {
                 item {
                     ScreenHeading(notebook.name) { NotebookMenu(openDone) }
@@ -114,10 +137,12 @@ internal fun NotebookDetail(
                 }
             }
             NoteComposer(
+                modifier = Modifier.onGloballyPositioned { composerBounds = it.boundsInParent() },
                 composing = composing,
                 text = draft,
                 onOpen = { composing = true },
                 onChange = { draft = it },
+                onCancel = ::dismissComposer,
                 onSave = {
                     if (draft.isNotBlank() && save { store.addNote(notebook.id, draft) }) {
                         focus.clearFocus()
@@ -228,16 +253,18 @@ private fun ActiveNoteRow(
 
 @Composable
 private fun NoteComposer(
+    modifier: Modifier = Modifier,
     composing: Boolean,
     text: String,
     onOpen: () -> Unit,
     onChange: (String) -> Unit,
     onSave: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     val shape = RoundedCornerShape(14.dp)
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp),
+        modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (composing) {
@@ -253,12 +280,16 @@ private fun NoteComposer(
                 shape = shape,
                 textStyle = MaterialTheme.typography.bodyLarge,
             )
-            Button(
-                onSave,
-                Modifier.align(Alignment.End).heightIn(min = 48.dp),
-                enabled = text.isNotBlank(),
+            Row(
+                modifier = Modifier.align(Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Save note")
+                TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Cancel")
+                }
+                Button(onSave, Modifier.heightIn(min = 48.dp), enabled = text.isNotBlank()) {
+                    Text("Save note")
+                }
             }
         } else {
             OutlinedButton(

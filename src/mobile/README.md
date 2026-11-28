@@ -77,6 +77,8 @@ On an Apple Silicon Mac, run the iOS simulator tests:
 
 The common tests cover creating, editing, completing, and restoring notes. Each platform also has a test that reopens a persisted notebook file. Running the iOS simulator tests requires macOS and Xcode.
 
+Composer UI regression checks can run on an isolated Android emulator with the debug APK installed and `adb` on PATH. Set `SIMNOTES_TEST_SERIAL` to its serial, then run `python -m unittest discover -s tests -v`. These checks replace SimNotes data on that emulator with a fixture.
+
 ## Python API
 
 The API is maintained separately in `../api`. See the [repository README](../../README.md) for API setup and tests.
