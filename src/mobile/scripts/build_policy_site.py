@@ -56,10 +56,17 @@ a {{ color: inherit; text-underline-offset: .2em; }}
 
 def render_paragraph(text):
     return "".join(
-        f'<a href="{escape(part, quote=True)}">{escape(part)}</a>'
-        if part.startswith("https://") else escape(part)
-        for part in re.split(r"(https://[^\s]+)", text)
+        render_link(part) if index % 2 else escape(part)
+        for index, part in enumerate(re.split(r"(https://[^\s]+)", text))
     )
+
+
+def render_link(text):
+    url = text.rstrip(".,;:!?")
+    while url.endswith(")") and url.count(")") > url.count("("):
+        url = url[:-1].rstrip(".,;:!?")
+    safe_url = escape(url)
+    return f'<a href="{safe_url}">{safe_url}</a>{escape(text[len(url):])}'
 
 
 def build(check=False):

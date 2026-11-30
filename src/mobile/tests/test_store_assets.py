@@ -34,6 +34,16 @@ class StoreAssetsTest(unittest.TestCase):
         html = policy_site.render_document('Support\n\nhttps://example.com/?a=1&b="two"')
         self.assertIn('<a href="https://example.com/?a=1&amp;b=&quot;two&quot;">', html)
 
+    def test_policy_urls_exclude_surrounding_punctuation(self):
+        issues = "https://github.com/Dumdart/SimNotes/issues"
+        wiki = "https://example.com/Topic_(notes)"
+        for text, expected in [
+            (f"Contact {issues}. This tracker is public.", f'<a href="{issues}">{issues}</a>.'),
+            (f"Read the reference ({wiki}).", f'(<a href="{wiki}">{wiki}</a>).'),
+        ]:
+            with self.subTest(text=text):
+                self.assertIn(expected, policy_site.render_document(f"Support\n\n{text}"))
+
     def test_android_has_no_requested_permissions_and_only_backs_up_notebooks(self):
         root = MOBILE / "androidApp/src/main"
         manifest = ET.parse(root / "AndroidManifest.xml").getroot()
