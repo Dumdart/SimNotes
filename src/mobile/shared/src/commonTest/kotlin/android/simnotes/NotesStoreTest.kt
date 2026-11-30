@@ -87,6 +87,46 @@ class NotesStoreTest {
         store.deleteNote(notebook.id, noteId)
         assertTrue(store.notebooks.single().notes.isEmpty())
     }
+
+    @Test
+    fun deletingAllNotebooksRemovesActiveAndDoneNotesAfterReopening() {
+        val storage = MemoryStorage()
+        verifyDeletingAll { storage }
+    }
+
+    @Test
+    fun failedDeletionKeepsAllSavedNotebooksAndCanBeRetried() {
+        val storage = MemoryStorage()
+        val store = NotesStore(storage)
+        val notebook = store.createNotebook("Keep me")
+        store.addNote(notebook.id, "Keep this too")
+        val saved = store.notebooks
+        storage.failWrites = true
+
+        assertFailsWith<NotesStorageException> { store.deleteAllNotebooks() }
+        assertEquals(saved, store.notebooks)
+        assertEquals(saved, NotesStore(storage).notebooks)
+        storage.failWrites = false
+        store.deleteAllNotebooks()
+        assertTrue(NotesStore(storage).notebooks.isEmpty())
+    }
+}
+
+internal fun verifyDeletingAll(openStorage: () -> NotesStorage) {
+    val store = NotesStore(openStorage())
+    val first = store.createNotebook("First")
+    val second = store.createNotebook("Second")
+    store.addNote(first.id, "Active")
+    store.addNote(second.id, "Done")
+    store.setDone(second.id, store.notebooks.last().notes.single().id, true)
+    store.deleteAllNotebooks()
+    assertTrue(store.notebooks.isEmpty())
+
+    val reopened = NotesStore(openStorage())
+    assertTrue(reopened.notebooks.isEmpty())
+    val newNotebook = reopened.createNotebook("Fresh start")
+    reopened.addNote(newNotebook.id, "New note")
+    assertEquals("New note", NotesStore(openStorage()).notebooks.single().notes.single().text)
 }
 
 internal fun verifyReopening(openStorage: () -> NotesStorage) {

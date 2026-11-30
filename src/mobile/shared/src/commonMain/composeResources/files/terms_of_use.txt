@@ -1,0 +1,24 @@
+SimNotes Terms of Use
+
+Effective date: 30 November 2026
+Developer: Paul Thumfart
+
+Using SimNotes
+
+SimNotes is a personal notebook app. This version lets you create notebooks, write and edit notes, move notes to Done, and restore or delete them on your device. It does not provide an account or an online sync service. Use it in accordance with applicable law. You retain ownership of your notes; using the app does not grant the developer ownership of your content.
+
+Your notes and backups
+
+You are responsible for the content you write and for preserving important information. SimNotes does not provide a developer-managed backup or recovery service. Device backups depend on your operating system and settings. Deleting notes or app data can be permanent. Do not rely on the app as the only copy of critical information.
+
+Availability and your rights
+
+The app may receive updates or change over time. To the extent permitted by applicable law, it is provided as available without a promise that it will always be uninterrupted or error-free. Nothing in these terms excludes mandatory consumer rights, statutory guarantees, or liabilities that cannot lawfully be excluded. Any applicable store terms continue to apply. On iOS, Apple's standard Licensed Application End User License Agreement applies unless a valid custom agreement is supplied through the store.
+
+Privacy and third-party software
+
+The SimNotes Privacy Policy explains local storage, device backups, deletion, and support inquiries. Third-party software and the bundled Comic Neue font remain subject to their respective licenses, available in About & privacy. These terms do not change those licenses.
+
+Contact
+
+Support and questions about these terms: https://github.com/Dumdart/SimNotes/issues. This is a public issue tracker; do not include personal or sensitive information.

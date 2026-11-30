@@ -10,6 +10,10 @@ launcher icons, adaptive foreground, and iOS asset catalog use the same artwork.
 Android's monochrome vector is a simplified version for themed launcher icons.
 Allow the operating system to mask the square artwork; do not pre-round it.
 
+`google-play-feature.png` is the 1024 x 500 RGB feature graphic for the Play
+listing. It uses the notebook mark, SimNotes wordmark, and the tagline
+"A quiet place for your notes."
+
 Created with the built-in image generation tool. Platform assets are resized
 copies; the adaptive foreground adds padding for launcher masks.
 
@@ -29,3 +33,18 @@ Generation prompt:
 > letters, no checkboxes, no checkmarks, no pencil, no photorealistic objects, no
 > shadows, no gradients, no mockup, no pre-rounded outer square, no border around
 > the image, no watermark. Only one centered icon, full-bleed square image.
+
+Feature graphic prompt (built-in image generation, logo supplied as reference):
+
+> Use case: logo-brand. Create a finished Google Play feature graphic for
+> SimNotes using the provided image as the exact logo reference. Wide landscape
+> canvas approximately 1024 by 500 pixels, aspect ratio 2.048 to 1. Preserve the
+> reference's charcoal notebook symbol, fold and loose note lines. Use a light
+> gray-white background matching the reference, minimal flat grayscale style,
+> generous empty space. Place a modest size notebook logo on the left and a
+> beautifully legible friendly handwritten-style wordmark on the right. Exact
+> text: "SimNotes". Under it in smaller handwritten text, exact tagline:
+> "A quiet place for your notes." Keep all important content in the central 80
+> percent of the canvas. Calm editorial composition suitable for a personal
+> offline notebook app. No phones, no screenshots, no badges, no store logos, no
+> extra text, no gradients, no shadows, no watermark.

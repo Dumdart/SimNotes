@@ -14,6 +14,8 @@ class FileNotesStorageIOSTest {
         val file = NSURL.fileURLWithPath(NSTemporaryDirectory() + "simnotes-" + NSUUID().UUIDString + ".json")
         try {
             verifyReopening { FileNotesStorage(file) }
+            NSFileManager.defaultManager.removeItemAtURL(file, error = null)
+            verifyDeletingAll { FileNotesStorage(file) }
         } finally {
             NSFileManager.defaultManager.removeItemAtURL(file, error = null)
         }

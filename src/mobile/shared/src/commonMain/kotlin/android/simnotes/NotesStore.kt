@@ -60,6 +60,10 @@ internal class NotesStore(private val storage: NotesStorage) {
         updateNotebook(notebookId) { notebook -> notebook.notes.filterNot { it.id == noteId } }
     }
 
+    fun deleteAllNotebooks() {
+        save(emptyList())
+    }
+
     private fun updateNote(notebookId: String, noteId: String, edit: (Note) -> Note) {
         updateNotebook(notebookId) { notebook ->
             notebook.notes.map { if (it.id == noteId) edit(it) else it }

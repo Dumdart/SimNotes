@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,27 +40,31 @@ import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.launch
 import simnotes.shared.generated.resources.Res
 import simnotes.shared.generated.resources.ic_back
+import simnotes.shared.generated.resources.ic_info
 import simnotes.shared.generated.resources.simnotes_logo
 
 @Composable
 fun App() {
     val store = rememberNotesStore().getOrNull()
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     SimNotesTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            if (store == null) {
+            if (showAbout) {
+                AboutScreen(store, onBack = { showAbout = false })
+            } else if (store == null) {
                 Column(Modifier.safeDrawingPadding()) {
-                    AppBar()
+                    AppBar(onAbout = { showAbout = true })
                     Text("Unable to open your notebooks.", Modifier.padding(24.dp))
                 }
             } else {
-                NotebooksApp(store)
+                NotebooksApp(store, onAbout = { showAbout = true })
             }
         }
     }
 }
 
 @Composable
-private fun NotebooksApp(store: NotesStore) {
+private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
     var notebookId by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -96,6 +101,7 @@ private fun NotebooksApp(store: NotesStore) {
                     else -> "Notebooks"
                 },
                 onBack = ::goBack,
+                onAbout = if (notebook == null) onAbout else null,
             )
             if (notebook == null) {
                 NotebookGrid(
@@ -134,7 +140,11 @@ private fun NotebooksApp(store: NotesStore) {
 }
 
 @Composable
-private fun AppBar(backLabel: String? = null, onBack: () -> Unit = {}) {
+internal fun AppBar(
+    backLabel: String? = null,
+    onBack: () -> Unit = {},
+    onAbout: (() -> Unit)? = null,
+) {
     Column {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp),
@@ -157,6 +167,12 @@ private fun AppBar(backLabel: String? = null, onBack: () -> Unit = {}) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+            if (onAbout != null) {
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onAbout) {
+                    NoteIcon(Res.drawable.ic_info, description = "About & privacy")
                 }
             }
         }
