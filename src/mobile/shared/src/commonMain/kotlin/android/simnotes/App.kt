@@ -1,5 +1,6 @@
 package android.simnotes
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.launch
 import simnotes.shared.generated.resources.Res
 import simnotes.shared.generated.resources.ic_back
+import simnotes.shared.generated.resources.simnotes_logo
 
 @Composable
 fun App() {
@@ -138,6 +141,11 @@ private fun AppBar(backLabel: String? = null, onBack: () -> Unit = {}) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (backLabel == null) {
+                Image(
+                    painterResource(Res.drawable.simnotes_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp),
+                )
                 Text("SimNotes", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge)
             } else {
                 TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
