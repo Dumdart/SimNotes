@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	database "github.com/Dumdart/SimNotes/src/api/internal/data"
 	"github.com/Dumdart/SimNotes/src/api/internal/handlers"
+	"github.com/Dumdart/SimNotes/src/api/internal/models"
 	"github.com/Dumdart/SimNotes/src/api/internal/routes"
 	"github.com/go-chi/chi"
 )
@@ -33,7 +33,7 @@ func TestGetNotesRoute(t *testing.T) {
 		t.Fatalf("Content-Type = %q, want application/json", contentType)
 	}
 
-	var notes []database.Note
+	var notes []models.Note
 	if err := json.NewDecoder(response.Body).Decode(&notes); err != nil {
 		t.Fatalf("decode notes array: %v", err)
 	}

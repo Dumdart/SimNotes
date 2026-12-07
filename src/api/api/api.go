@@ -36,6 +36,6 @@ var (
 		writeError(w, http.StatusInternalServerError, "An Unexpected Error Occured")
 	}
 	CustomErrorHandler = func(w http.ResponseWriter, code int, message string) {
-		writeError(w, code, message) 
+		writeError(w, code, message)
 	}
 )
