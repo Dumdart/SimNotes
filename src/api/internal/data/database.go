@@ -21,7 +21,7 @@ type DatabaseInterface interface {
 	UpdateChecklist(checklistID int64, name string) (models.CheckList, error)
 	DeleteChecklist(checklistID int64) error
 	GetChecklistNotes(checklistID int64) ([]models.Note, error)
-	CreateNote(checklistID int64, content string, isChecked bool) (models.Note, error)
+	CreateNote(checklistID int64, data models.CreateNoteRequest) (models.Note, error)
 	GetNote(checklistID, noteID int64) (models.Note, error)
 	UpdateNote(checklistID, noteID int64, content string, isChecked bool) (models.Note, error)
 	DeleteNote(checklistID, noteID int64) error

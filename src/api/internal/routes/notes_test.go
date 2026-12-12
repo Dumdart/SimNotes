@@ -13,6 +13,20 @@ import (
 	"github.com/go-chi/chi"
 )
 
+func TestIndividualNoteRoutes(t *testing.T) {
+	router := chi.NewRouter()
+	routes.Routes(router)
+
+	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
+		if !router.Match(chi.NewRouteContext(), method, "/checklists/1/notes/2") {
+			t.Errorf("%s should match a note within a checklist", method)
+		}
+		if router.Match(chi.NewRouteContext(), method, "/notes/2") {
+			t.Errorf("%s should not match a note without a checklist", method)
+		}
+	}
+}
+
 func TestGetNotesRoute(t *testing.T) {
 	router := chi.NewRouter()
 	handlers.Handler(router)

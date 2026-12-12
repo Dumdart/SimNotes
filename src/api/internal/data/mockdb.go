@@ -125,15 +125,7 @@ func (d *mockDB) CreateChecklist(data models.CreateChecklistRequest) (models.Che
 	notes := make([]models.Note, 0, len(data.Notes))
 	for _, note := range data.Notes {
 		d.lastNoteID++
-		if note.Created_at == nil {
-			note.Created_at = &now
-		}
-		notes = append(notes, models.Note{
-			Id:         d.lastNoteID,
-			Content:    note.Content,
-			Is_checked: note.Is_checked,
-			Created_at: *note.Created_at,
-		})
+		notes = append(notes, newNote(d.lastNoteID, note, now))
 	}
 
 	checklist := models.CheckList{
@@ -189,7 +181,14 @@ func (d *mockDB) GetChecklistNotes(checklistID int64) ([]models.Note, error) {
 	return checklist.Notes, err
 }
 
-func (d *mockDB) CreateNote(checklistID int64, content string, isChecked bool) (models.Note, error) {
+func newNote(id int64, data models.CreateNoteRequest, createdAt time.Time) models.Note {
+	if data.CreatedAt != nil {
+		createdAt = *data.CreatedAt
+	}
+	return models.Note{Id: id, Content: data.Content, Is_checked: data.IsChecked, Created_at: createdAt}
+}
+
+func (d *mockDB) CreateNote(checklistID int64, data models.CreateNoteRequest) (models.Note, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -197,16 +196,11 @@ func (d *mockDB) CreateNote(checklistID int64, content string, isChecked bool) (
 	if err != nil {
 		return models.Note{}, err
 	}
-	if err := validateNoteContent(content); err != nil {
+	if err := validateNoteContent(data.Content); err != nil {
 		return models.Note{}, err
 	}
 	d.lastNoteID++
-	note := models.Note{
-		Id:         d.lastNoteID,
-		Content:    content,
-		Is_checked: isChecked,
-		Created_at: time.Now().UTC(),
-	}
+	note := newNote(d.lastNoteID, data, time.Now().UTC())
 
 	checklist := &d.checklists[index]
 	checklist.Notes = append(checklist.Notes, note)
@@ -247,7 +241,11 @@ func (d *mockDB) DeleteNote(checklistID, noteID int64) error {
 
 	checklist, index, err := d.findNote(checklistID, noteID)
 	if err != nil {
-		return err
+		if _, err := d.checklistIndex(checklistID); err != nil {
+			return ErrChecklistNotFound
+		}
+
+		return ErrNoteNotFound
 	}
 	checklist.Notes = slices.Delete(checklist.Notes, index, index+1)
 	return nil

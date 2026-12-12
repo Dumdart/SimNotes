@@ -13,7 +13,7 @@ import (
 
 func TestGetCheckListsResponse(t *testing.T) {
 	response := httptest.NewRecorder()
-	handlers.GetCheckLists(response, httptest.NewRequest(http.MethodGet, "/checklists", nil))
+	handlers.GetCheckListsRoute(response, httptest.NewRequest(http.MethodGet, "/checklists", nil))
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
@@ -65,7 +65,7 @@ func TestCreateChecklistRejectsInvalidBodies(t *testing.T) {
 	}
 
 	before := httptest.NewRecorder()
-	handlers.GetCheckLists(before, httptest.NewRequest(http.MethodGet, "/checklists", nil))
+	handlers.GetCheckListsRoute(before, httptest.NewRequest(http.MethodGet, "/checklists", nil))
 	if before.Code != http.StatusOK {
 		t.Fatalf("list before create: status = %d, want %d", before.Code, http.StatusOK)
 	}
@@ -75,13 +75,13 @@ func TestCreateChecklistRejectsInvalidBodies(t *testing.T) {
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodPost, "/checklists", strings.NewReader(tt.body))
 			request.Header.Set("Content-Type", "application/json")
-			handlers.CreateChecklist(response, request)
+			handlers.CreateChecklistRoute(response, request)
 			if response.Code != http.StatusUnprocessableEntity {
 				t.Errorf("create status = %d, want %d, body = %s", response.Code, http.StatusUnprocessableEntity, response.Body)
 			}
 
 			after := httptest.NewRecorder()
-			handlers.GetCheckLists(after, httptest.NewRequest(http.MethodGet, "/checklists", nil))
+			handlers.GetCheckListsRoute(after, httptest.NewRequest(http.MethodGet, "/checklists", nil))
 			if after.Code != http.StatusOK || after.Body.String() != before.Body.String() {
 				t.Fatalf("checklist list changed after rejected create: status = %d, body = %s", after.Code, after.Body)
 			}

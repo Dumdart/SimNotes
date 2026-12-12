@@ -39,12 +39,15 @@ var (
 		writeError(w, code, message)
 	}
 	BadRequestHandler = func(w http.ResponseWriter, message string) {
-		writeError(w, 400, message)
+		writeError(w, http.StatusBadRequest, message)
 	}
 	UnprocessableContentHandler = func(w http.ResponseWriter) {
 		writeError(w, 422, "Unprocessable JSON Content")
 	}
+	UnprocessableIdentityHandler = func(w http.ResponseWriter, message string) {
+		writeError(w, 422, message)
+	}
 	NotFoundHandler = func(w http.ResponseWriter, message string) {
-		writeError(w, 404, message)
+		writeError(w, http.StatusNotFound, message)
 	}
 )

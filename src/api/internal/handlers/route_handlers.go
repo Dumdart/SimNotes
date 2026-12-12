@@ -2,14 +2,10 @@ package handlers
 
 import (
 	"encoding/json"
-	"errors"
-	"io"
 	"net/http"
-	"strconv"
 
 	"github.com/Dumdart/SimNotes/src/api/api"
 	"github.com/Dumdart/SimNotes/src/api/internal/models"
-	"github.com/go-chi/chi"
 
 	database "github.com/Dumdart/SimNotes/src/api/internal/data"
 )
@@ -23,7 +19,7 @@ func GetNotesRoute(w http.ResponseWriter, r *http.Request) {
 
 	notes, err := (*db).GetAllNotes()
 	if err != nil {
-		api.InternalErrorHandler(w)
+		handleDatabaseErrors(w, err)
 		return
 	}
 
@@ -31,18 +27,10 @@ func GetNotesRoute(w http.ResponseWriter, r *http.Request) {
 		Notes: *notes,
 	}
 
-	payload, err := json.Marshal(res)
-
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Write(payload)
+	writeJson(w, http.StatusOK, res)
 }
 
-func GetCheckLists(w http.ResponseWriter, r *http.Request) {
+func GetCheckListsRoute(w http.ResponseWriter, r *http.Request) {
 	db, err := database.NewDatabase()
 	if err != nil {
 		api.InternalErrorHandler(w)
@@ -50,9 +38,8 @@ func GetCheckLists(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cl, err := (*db).GetChecklists()
-
 	if err != nil {
-		api.InternalErrorHandler(w)
+		handleDatabaseErrors(w, err)
 		return
 	}
 
@@ -60,34 +47,19 @@ func GetCheckLists(w http.ResponseWriter, r *http.Request) {
 		Checklists: cl,
 	}
 
-	payload, err := json.Marshal(res)
-
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Write(payload)
+	writeJson(w, http.StatusOK, res)
 }
 
-func CreateChecklist(w http.ResponseWriter, r *http.Request) {
+func CreateChecklistRoute(w http.ResponseWriter, r *http.Request) {
 	db, err := database.NewDatabase()
-
 	if err != nil {
 		api.InternalErrorHandler(w)
 		return
 	}
 
-	var data = models.CreateChecklistRequest{}
+	var data models.CreateChecklistRequest
 
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&data); err != nil {
-		api.UnprocessableContentHandler(w)
-		return
-	}
-	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
+	if !decodeRequest(r, &data) {
 		api.UnprocessableContentHandler(w)
 		return
 	}
@@ -98,92 +70,242 @@ func CreateChecklist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := (*db).CreateChecklist(data)
+	checklist, err := (*db).CreateChecklist(data)
 	if err != nil {
-		switch {
-		case errors.Is(err, database.ErrInvalidChecklistName):
-			api.CustomErrorHandler(w, http.StatusUnprocessableEntity, "Invalid checklist name")
-		case errors.Is(err, database.ErrInvalidNoteContent):
-			api.CustomErrorHandler(w, http.StatusUnprocessableEntity, "Invalid note content")
-		default:
-			api.BadRequestHandler(w, "Unable to create checklist")
-		}
+		handleDatabaseErrors(w, err)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(201)
-
-	json.NewEncoder(w).Encode(res)
+	writeJson(w, http.StatusCreated, models.ChecklistResponse{Checklist: checklist})
 }
 
-func GetChecklist(w http.ResponseWriter, r *http.Request) {
+func GetChecklistRoute(w http.ResponseWriter, r *http.Request) {
 	db, err := database.NewDatabase()
-
 	if err != nil {
 		api.InternalErrorHandler(w)
 		return
 	}
 
-	rawId := chi.URLParam(r, "checklist_id")
-	id, err := strconv.ParseInt(rawId, 10, 64)
+	id, err := checklistIDFromPath(r)
 
 	if err != nil {
 		api.BadRequestHandler(w, "Invalid checklist ID")
 		return
 	}
 
-	res, err := (*db).GetChecklist(id)
-
+	checklist, err := (*db).GetChecklist(id)
 	if err != nil {
-		api.NotFoundHandler(w, "Checklist not found")
+		handleDatabaseErrors(w, err)
 		return
 	}
 
-	payload, err := json.Marshal(res)
+	writeJson(w, http.StatusOK, models.ChecklistResponse{Checklist: checklist})
+}
 
+func UpdateChecklistRoute(w http.ResponseWriter, r *http.Request) {
+	db, err := database.NewDatabase()
 	if err != nil {
 		api.InternalErrorHandler(w)
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.Write(payload)
+	id, err := checklistIDFromPath(r)
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid checklist ID")
+		return
+	}
+
+	var data struct {
+		Name string `json:"name"`
+	}
+	if !decodeRequest(r, &data) {
+		api.UnprocessableContentHandler(w)
+		return
+	}
+
+	checklist, err := (*db).UpdateChecklist(id, data.Name)
+	if err != nil {
+		handleDatabaseErrors(w, err)
+		return
+	}
+
+	writeJson(w, http.StatusOK, models.ChecklistResponse{Checklist: checklist})
 }
 
-func Update_checklist(w http.ResponseWriter, r *http.Request) {
+func DeleteChecklistRoute(w http.ResponseWriter, r *http.Request) {
+	db, err := database.NewDatabase()
+	if err != nil {
+		api.InternalErrorHandler(w)
+		return
+	}
 
+	id, err := checklistIDFromPath(r)
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid checklist ID")
+		return
+	}
+
+	if err := (*db).DeleteChecklist(id); err != nil {
+		handleDatabaseErrors(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
-func DeleteChecklist(w http.ResponseWriter, r *http.Request) {
+func GetChecklistNotesRoute(w http.ResponseWriter, r *http.Request) {
+	db, err := database.NewDatabase()
+	if err != nil {
+		api.InternalErrorHandler(w)
+		return
+	}
 
+	id, err := checklistIDFromPath(r)
+
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid checklist ID")
+		return
+	}
+
+	notes, err := (*db).GetChecklistNotes(id)
+	if err != nil {
+		handleDatabaseErrors(w, err)
+		return
+	}
+
+	writeJson(w, http.StatusOK, models.NotesResponse{Notes: notes})
 }
 
-func GetChecklistNotes(w http.ResponseWriter, r *http.Request) {
-	return
+func CreateNoteRoute(w http.ResponseWriter, r *http.Request) {
+	db, err := database.NewDatabase()
+	if err != nil {
+		api.InternalErrorHandler(w)
+		return
+	}
+
+	clID, err := checklistIDFromPath(r)
+
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid checklist id")
+		return
+	}
+
+	var data models.CreateNoteRequest
+
+	if !decodeRequest(r, &data) {
+		api.UnprocessableContentHandler(w)
+		return
+	}
+
+	note, err := (*db).CreateNote(clID, data)
+	if err != nil {
+		handleDatabaseErrors(w, err)
+		return
+	}
+
+	writeJson(w, http.StatusCreated, models.NoteResponse{Note: note})
 }
 
-func CreateNote(w http.ResponseWriter, r *http.Request) {
-	return
+func GetNoteRoute(w http.ResponseWriter, r *http.Request) {
+	db, err := database.NewDatabase()
+	if err != nil {
+		api.InternalErrorHandler(w)
+		return
+	}
+
+	clID, err := checklistIDFromPath(r)
+
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid checklist ID")
+		return
+	}
+
+	noteID, err := noteIDFromPath(r)
+
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid note ID")
+		return
+	}
+
+	note, err := (*db).GetNote(clID, noteID)
+	if err != nil {
+		handleDatabaseErrors(w, err)
+		return
+	}
+
+	writeJson(w, http.StatusOK, models.NoteResponse{Note: note})
 }
 
-func GetNote(w http.ResponseWriter, r *http.Request) {
-	return
+func UpdateNoteRoute(w http.ResponseWriter, r *http.Request) {
+	db, err := database.NewDatabase()
+	if err != nil {
+		api.InternalErrorHandler(w)
+		return
+	}
+
+	clID, err := checklistIDFromPath(r)
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid checklist ID")
+		return
+	}
+
+	noteID, err := noteIDFromPath(r)
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid note ID")
+		return
+	}
+
+	var data struct {
+		Content   string `json:"content"`
+		IsChecked *bool  `json:"is_checked"`
+	}
+	// Omission defaults to false. An explicit null clears the pointer.
+	data.IsChecked = new(bool)
+	if !decodeRequest(r, &data) || data.IsChecked == nil {
+		api.UnprocessableContentHandler(w)
+		return
+	}
+
+	note, err := (*db).UpdateNote(clID, noteID, data.Content, *data.IsChecked)
+	if err != nil {
+		handleDatabaseErrors(w, err)
+		return
+	}
+
+	writeJson(w, http.StatusOK, models.NoteResponse{Note: note})
 }
 
-func UpdateNote(w http.ResponseWriter, r *http.Request) {
-	return
-}
+func DeleteNoteRoute(w http.ResponseWriter, r *http.Request) {
+	db, err := database.NewDatabase()
+	if err != nil {
+		api.InternalErrorHandler(w)
+		return
+	}
 
-func DeleteNote(w http.ResponseWriter, r *http.Request) {
-	return
+	clID, err := checklistIDFromPath(r)
+
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid checklist ID")
+		return
+	}
+
+	noteID, err := noteIDFromPath(r)
+
+	if err != nil {
+		api.BadRequestHandler(w, "Invalid note ID")
+		return
+	}
+
+	if err := (*db).DeleteNote(clID, noteID); err != nil {
+		handleDatabaseErrors(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func PingRoute(w http.ResponseWriter, r *http.Request) {
 	p := models.PingReport{Status: "ok"}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-
-	json.NewEncoder(w).Encode(p)
+	writeJson(w, http.StatusOK, p)
 }

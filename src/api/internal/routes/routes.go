@@ -7,9 +7,17 @@ import (
 
 func Routes(r *chi.Mux) {
 	r.Get("/", handlers.PingRoute)
-	r.Get("/notes", handlers.GetNotesRoute)
 
-	r.Get("/checklists", handlers.GetCheckLists)
-	r.Post("/checklists", handlers.CreateChecklist)
-	r.Get("/checklists/{checklist_id}", handlers.GetChecklist)
+	r.Get("/notes", handlers.GetNotesRoute)
+	r.Get("/checklists", handlers.GetCheckListsRoute)
+	r.Post("/checklists", handlers.CreateChecklistRoute)
+	r.Get("/checklists/{checklist_id}", handlers.GetChecklistRoute)
+	r.Put("/checklists/{checklist_id}", handlers.UpdateChecklistRoute)
+	r.Delete("/checklists/{checklist_id}", handlers.DeleteChecklistRoute)
+
+	r.Get("/checklists/{checklist_id}/notes", handlers.GetChecklistNotesRoute)
+	r.Post("/checklists/{checklist_id}/notes", handlers.CreateNoteRoute)
+	r.Get("/checklists/{checklist_id}/notes/{note_id}", handlers.GetNoteRoute)
+	r.Put("/checklists/{checklist_id}/notes/{note_id}", handlers.UpdateNoteRoute)
+	r.Delete("/checklists/{checklist_id}/notes/{note_id}", handlers.DeleteNoteRoute)
 }
