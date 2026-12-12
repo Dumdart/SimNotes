@@ -8,4 +8,8 @@ import (
 func Routes(r *chi.Mux) {
 	r.Get("/", handlers.PingRoute)
 	r.Get("/notes", handlers.GetNotesRoute)
+
+	r.Get("/checklists", handlers.GetCheckLists)
+	r.Post("/checklists", handlers.CreateChecklist)
+	r.Get("/checklists/{checklist_id}", handlers.GetChecklist)
 }

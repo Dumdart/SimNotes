@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/Dumdart/SimNotes/src/api/internal/handlers"
 	"github.com/Dumdart/SimNotes/src/api/internal/models"
@@ -33,28 +34,27 @@ func TestGetNotesRoute(t *testing.T) {
 		t.Fatalf("Content-Type = %q, want application/json", contentType)
 	}
 
-	var notes []models.Note
-	if err := json.NewDecoder(response.Body).Decode(&notes); err != nil {
-		t.Fatalf("decode notes array: %v", err)
+	var body models.NotesResponse
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+		t.Fatalf("decode notes response: %v", err)
 	}
 
-	expected := map[string]bool{
-		"Milk":    false,
-		"Sausage": true,
-		"Bread":   false,
+	expected := []models.Note{
+		{Id: 1, Content: "Milk", Is_checked: true, Created_at: time.Date(2026, time.November, 15, 9, 1, 0, 0, time.UTC)},
+		{Id: 2, Content: "Bread", Created_at: time.Date(2026, time.November, 15, 9, 2, 0, 0, time.UTC)},
+		{Id: 3, Content: "Ginger", Created_at: time.Date(2026, time.November, 15, 9, 3, 0, 0, time.UTC)},
+		{Id: 4, Content: "Do the laundry", Is_checked: true, Created_at: time.Date(2026, time.November, 15, 10, 1, 0, 0, time.UTC)},
+		{Id: 5, Content: "Water the plants", Created_at: time.Date(2026, time.November, 15, 10, 2, 0, 0, time.UTC)},
+		{Id: 6, Content: "Clean the kitchen", Created_at: time.Date(2026, time.November, 15, 10, 3, 0, 0, time.UTC)},
 	}
-	if len(notes) != len(expected) {
-		t.Fatalf("received %d notes, want %d", len(notes), len(expected))
+	if len(body.Notes) != len(expected) {
+		t.Fatalf("received %d notes, want %d", len(body.Notes), len(expected))
 	}
-	for _, note := range notes {
-		checked, exists := expected[note.Content]
-		if !exists {
-			t.Fatalf("unexpected or duplicate note: %+v", note)
+	for i, want := range expected {
+		got := body.Notes[i]
+		if got.Id != want.Id || got.Content != want.Content || got.Is_checked != want.Is_checked || !got.Created_at.Equal(want.Created_at) {
+			t.Errorf("notes[%d] = %+v, want %+v", i, got, want)
 		}
-		if note.Is_checked != checked {
-			t.Errorf("note %q checked = %t, want %t", note.Content, note.Is_checked, checked)
-		}
-		delete(expected, note.Content)
 	}
 }
 
