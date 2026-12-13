@@ -19,3 +19,6 @@ venv/
 .coverage.*
 htmlcov/
 coverage.xml
+
+# Go API log output
+simnotes.log
