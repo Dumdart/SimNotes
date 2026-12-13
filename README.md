@@ -40,6 +40,18 @@ Run `go run ./cmd/api -env dev` to enable [Swagger UI](http://localhost:8000/doc
 
 From `src/api`, run `go test ./...` for the full backend test suite. If you have Make, use `make run` or `make test` as shortcuts. To build a runnable Windows binary, use `go build -o bin/simnote.exe ./cmd/api`.
 
+### API logs
+
+The API writes one JSON record per line to stderr and appends the same records to `logs/simnotes.log` relative to the working directory. It creates the parent directory if needed. If the file cannot be opened, startup exits with an error on stderr.
+
+```sh
+go run ./cmd/api -env dev -log-file logs/dev.log -log-level info
+```
+
+`-log-file` accepts an absolute or relative path. `-log-level` defaults to `info`. Use `warn` to retain client and server failures or `error` to retain server failures only. `trace` and `debug` are also accepted.
+
+Request completion records include a server-generated request ID, HTTP method, route template, response status, bytes written, and duration in milliseconds. At `debug` level, the API also records when each request starts. Handler panics record the stack and panic type under the same request ID. Logs omit note and checklist content, raw URLs, query strings, and request headers. Log files grow as the server runs. To rotate a file, stop the API, archive the file, and restart the API.
+
 ### Endpoints
 
 | Method | Path | Action |
