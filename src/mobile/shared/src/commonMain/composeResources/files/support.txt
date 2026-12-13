@@ -1,0 +1,22 @@
+SimNotes Support
+
+Developer: Paul Thumfart
+Support and privacy questions: https://github.com/Dumdart/SimNotes/issues
+
+The issue tracker is public and may require a GitHub account. Describe the problem, your device model, operating system version, and app version. Do not include private note contents, personal information, or sensitive screenshots. Opening the support website uses your browser and GitHub's services.
+
+Where are my completed notes?
+
+Open their notebook, choose the three-dot menu, and select View Done. Restore returns a note to its original place. Done does not delete notes.
+
+How can I delete my data?
+
+Delete a single note in its editor, or open Notebooks > About & privacy > Delete all notes. Confirming deletes all notebooks and active and Done notes from this installation. Existing device backups are managed separately in your device or backup-provider settings. On Android you can also clear app storage; on iOS choose Delete App rather than Offload App to remove its local data.
+
+Can the developer recover my notes?
+
+No. This version does not send notes to the developer or sync to a server. A device backup may contain a copy, depending on your operating system and settings. Keep separate copies of important information.
+
+What if notebooks cannot be opened?
+
+Keep the app's data intact and report the problem without sharing private notes. Clearing storage or deleting the app can permanently remove your notebooks, so do that only if you want to discard them. Privacy and support documents remain accessible from About & privacy even if notebooks cannot be opened.

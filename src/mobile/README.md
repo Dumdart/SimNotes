@@ -2,7 +2,22 @@
 
 Android and iOS client for SimNotes, built with Kotlin Multiplatform and Compose Multiplatform. Both apps use the UI and Kotlin code in `shared`.
 
-**Status:** Initial project scaffold. The app currently shows the Compose greeting demo. Checklist screens, persistence, and integration with the Python API are not implemented yet.
+Create notebooks and write or edit multiline notes. Checking a note moves it to that notebook’s **⋮ → View Done** menu. Choose **Restore** to return it to its original place. SimNotes saves changes in app-private storage and works offline from the first launch.
+
+The shared interface bundles [Comic Neue](https://github.com/crozynski/comicneue) under the [SIL Open Font License](shared/src/commonMain/composeResources/files/comic_neue_ofl.txt).
+
+The notebook logo is used in the shared app header and both platform launchers.
+Reusable artwork and the generation prompt are in [docs/brand](docs/brand/README.md).
+
+Open the information button on the Notebooks screen for **About & privacy**:
+offline privacy policy, terms, support, licenses, and confirmed deletion of all
+saved notes. Device backups may separately contain copies of your notes.
+
+Store submission steps, remaining account/hosting requirements, signing setup,
+and suggested listing copy are in [the release workbook](docs/store-release.md).
+The public policy pages in [docs/store-site](docs/store-site/) are ready to host;
+they have not been published. Regenerate them after editing bundled policies
+with `python scripts/build_policy_site.py`.
 
 ## Project layout
 
@@ -73,7 +88,14 @@ On an Apple Silicon Mac, run the iOS simulator tests:
 ./gradlew :shared:iosSimulatorArm64Test
 ```
 
-The existing tests are scaffold checks. iOS tests cannot run on Windows or Linux, so checks on those hosts do not validate the iOS app.
+The common tests cover creating, editing, completing, and restoring notes. Each platform also has a test that reopens a persisted notebook file. Running the iOS simulator tests requires macOS and Xcode.
+
+Composer UI regression checks can run on an isolated Android emulator with the debug APK installed and `adb` on PATH. Set `SIMNOTES_TEST_SERIAL` to its serial, then run `python -m unittest discover -s tests -v`. These checks replace SimNotes data on that emulator with a fixture.
+
+The same command also checks policy-page parity and platform declarations.
+With an isolated emulator selected it additionally tests offline legal-document
+navigation, cancellation and persistence of data deletion, and privacy access
+when notebook storage is corrupt.
 
 ## Python API
 

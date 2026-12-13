@@ -1,0 +1,34 @@
+SimNotes Privacy Policy
+
+Effective date: 30 November 2026
+Developer: Paul Thumfart
+
+This policy covers the offline SimNotes Android and iOS mobile app. It does not cover a separately deployed SimNotes prototype API, a future sync service, or the websites of Apple, Google, or GitHub.
+
+What stays on your device
+
+SimNotes stores notebook names, note text, randomly generated notebook and note IDs, their order, and whether notes are in Done. This information is used only to display, edit, save, complete, and restore your notes. Notes can contain personal information that you choose to write. They are saved in the app's private storage as a notebook file; they are not separately encrypted by SimNotes. Device encryption and access protection depend on your operating system and device settings.
+
+Data collection and sharing
+
+This version has no account, network connection to a SimNotes server, sync, advertising, analytics, tracking, or developer-operated crash reporting. SimNotes does not transmit your notes or identifiers to the developer and does not sell or share them with advertisers or data brokers. It does not request access to your contacts, location, photos, camera, microphone, or advertising ID. Apple and Google may separately process store, purchase, diagnostic, and device-backup information under their own policies and your settings.
+
+Device backups
+
+Your operating system may include the notebook file in device backups or a transfer to another device, depending on your settings. On Android, SimNotes limits its backup rules to the notebook file. On iOS, the notebook file is in Application Support and can be included in system backups. These backups are handled by your device or backup provider, not by a SimNotes sync service. Manage backup copies and cloud storage through your device and provider settings. SimNotes cannot delete copies from existing backups.
+
+Retention and deletion
+
+Your saved notes remain on the device until you delete them, clear the app's storage, or delete the app and its data. Moving a note to Done hides it; it does not delete it. You can delete individual notes from the editor or use Notebooks > About & privacy > Delete all notes to permanently remove all saved notebooks and notes from the current installation. Deletion replaces the app's saved notebook data; it is not a forensic secure erase of storage or existing backups. Offloading an app may retain its data. Restoring an older device backup may restore older notes. The developer has no server copy to recover or delete for you.
+
+Support and external links
+
+If you choose Open support website, your browser opens GitHub. GitHub receives the information normally sent by your browser and handles any information you submit under its own privacy policy. The public SimNotes support and privacy inquiry route is https://github.com/Dumdart/SimNotes/issues. An issue may require a GitHub account and is public. Do not post private notes, personal information, or sensitive screenshots. Support information you voluntarily publish is separate from the offline notebook file and can remain on GitHub until removed under GitHub's controls.
+
+Your choices and privacy questions
+
+You control the content of your notes and can edit or delete it in the app. Because the developer does not receive the notebook file, requests to access or delete that file are performed on your device. For questions about this policy, use the support and privacy inquiry route above without including sensitive information. Depending on applicable law, you may also contact your local data-protection authority about privacy concerns.
+
+Changes
+
+If the app's data practices change, this policy and the store privacy disclosures must be updated before the changed version is distributed. A future online feature would need its own accurate disclosures. The effective date identifies this version of the policy.
