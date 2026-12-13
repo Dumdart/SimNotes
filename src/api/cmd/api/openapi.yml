@@ -1,0 +1,444 @@
+openapi: 3.0.3
+info:
+  title: SimNotes API
+  version: "1.0.0"
+servers:
+  - url: /
+tags:
+  - name: Health
+  - name: Checklists
+  - name: Notes
+paths:
+  /:
+    get:
+      tags: [Health]
+      operationId: checkHealth
+      summary: Check API health
+      responses:
+        "200":
+          description: The API is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+              example:
+                status: ok
+  /notes:
+    get:
+      tags: [Notes]
+      operationId: listNotes
+      summary: List notes across all checklists
+      responses:
+        "200":
+          $ref: '#/components/responses/Notes'
+        "500":
+          $ref: '#/components/responses/InternalError'
+  /checklists:
+    get:
+      tags: [Checklists]
+      operationId: listChecklists
+      summary: List checklists and their notes
+      responses:
+        "200":
+          description: The checklists, each with its notes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistsResponse'
+        "500":
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Checklists]
+      operationId: createChecklist
+      summary: Create a checklist
+      description: The request can include initial notes and timestamps from offline creation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChecklistRequest'
+      responses:
+        "201":
+          description: The created checklist with its notes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChecklistResponse'
+        "422":
+          description: The JSON could not be decoded, the checklist name is blank, or an initial note has blank content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          $ref: '#/components/responses/InternalError'
+  /checklists/{checklist_id}:
+    parameters:
+      - $ref: '#/components/parameters/ChecklistId'
+    get:
+      tags: [Checklists]
+      operationId: getChecklist
+      summary: Get a checklist and its notes
+      responses:
+        "200":
+          $ref: '#/components/responses/Checklist'
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/ChecklistNotFound'
+        "500":
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Checklists]
+      operationId: updateChecklist
+      summary: Rename a checklist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChecklistRequest'
+      responses:
+        "200":
+          $ref: '#/components/responses/Checklist'
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/ChecklistNotFound'
+        "422":
+          description: The JSON could not be decoded or the checklist name is blank.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Checklists]
+      operationId: deleteChecklist
+      summary: Delete a checklist and all its notes
+      responses:
+        "204":
+          description: The checklist and its notes were deleted.
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/ChecklistNotFound'
+        "500":
+          $ref: '#/components/responses/InternalError'
+  /checklists/{checklist_id}/notes:
+    parameters:
+      - $ref: '#/components/parameters/ChecklistId'
+    get:
+      tags: [Notes]
+      operationId: listChecklistNotes
+      summary: List notes in a checklist
+      responses:
+        "200":
+          $ref: '#/components/responses/Notes'
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/ChecklistNotFound'
+        "500":
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Notes]
+      operationId: createNote
+      summary: Create a note in a checklist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNoteRequest'
+      responses:
+        "201":
+          description: The created note
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteResponse'
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/ChecklistNotFound'
+        "422":
+          $ref: '#/components/responses/InvalidNote'
+        "500":
+          $ref: '#/components/responses/InternalError'
+  /checklists/{checklist_id}/notes/{note_id}:
+    parameters:
+      - $ref: '#/components/parameters/ChecklistId'
+      - $ref: '#/components/parameters/NoteId'
+    get:
+      tags: [Notes]
+      operationId: getNote
+      summary: Get a note from a checklist
+      responses:
+        "200":
+          $ref: '#/components/responses/Note'
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/NoteNotFound'
+        "500":
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Notes]
+      operationId: updateNote
+      summary: Update a note's content and checked state
+      description: Omitting `is_checked` sets the checked state to false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNoteRequest'
+      responses:
+        "200":
+          $ref: '#/components/responses/Note'
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/NoteNotFound'
+        "422":
+          $ref: '#/components/responses/InvalidNote'
+        "500":
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Notes]
+      operationId: deleteNote
+      summary: Delete a note from a checklist
+      responses:
+        "204":
+          description: The note was deleted.
+        "400":
+          $ref: '#/components/responses/InvalidId'
+        "404":
+          $ref: '#/components/responses/NoteNotFound'
+        "500":
+          $ref: '#/components/responses/InternalError'
+components:
+  parameters:
+    ChecklistId:
+      name: checklist_id
+      in: path
+      required: true
+      description: ID of the checklist.
+      schema:
+        type: integer
+        format: int64
+    NoteId:
+      name: note_id
+      in: path
+      required: true
+      description: ID of a note belonging to the checklist.
+      schema:
+        type: integer
+        format: int64
+  responses:
+    Checklist:
+      description: The checklist with its notes
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChecklistResponse'
+    Notes:
+      description: The notes, or an empty array when there are none
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/NotesResponse'
+    Note:
+      description: The note
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/NoteResponse'
+    InvalidId:
+      description: A path ID could not be parsed as a signed 64-bit integer.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ChecklistNotFound:
+      description: The checklist does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            Code: 404
+            Message: Checklist not found
+    NoteNotFound:
+      description: The checklist does not exist or the note does not belong to it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            checklistNotFound:
+              value:
+                Code: 404
+                Message: Checklist not found
+            noteNotFound:
+              value:
+                Code: 404
+                Message: Note not found
+    InvalidNote:
+      description: The JSON could not be decoded or the note content is blank.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalidJson:
+              value:
+                Code: 422
+                Message: Unprocessable JSON Content
+            blankContent:
+              value:
+                Code: 422
+                Message: Invalid note content
+    InternalError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Checklist:
+      type: object
+      required: [id, name, created_at, notes]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+    Note:
+      type: object
+      required: [id, content, is_checked, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        content:
+          type: string
+        is_checked:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    ChecklistResponse:
+      type: object
+      required: [checklist]
+      properties:
+        checklist:
+          $ref: '#/components/schemas/Checklist'
+    ChecklistsResponse:
+      type: object
+      required: [checklists]
+      properties:
+        checklists:
+          type: array
+          items:
+            $ref: '#/components/schemas/Checklist'
+    NoteResponse:
+      type: object
+      required: [note]
+      properties:
+        note:
+          $ref: '#/components/schemas/Note'
+    NotesResponse:
+      type: object
+      required: [notes]
+      properties:
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+    CreateChecklistRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          $ref: '#/components/schemas/ChecklistName'
+        notes:
+          type: array
+          nullable: true
+          description: Initial notes. Omitting this field or passing null creates an empty checklist.
+          items:
+            $ref: '#/components/schemas/CreateNoteRequest'
+        created_at:
+          $ref: '#/components/schemas/CreationTimestamp'
+    UpdateChecklistRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          $ref: '#/components/schemas/ChecklistName'
+    CreateNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [content]
+      properties:
+        content:
+          $ref: '#/components/schemas/NoteContent'
+        is_checked:
+          type: boolean
+          default: false
+        created_at:
+          $ref: '#/components/schemas/CreationTimestamp'
+    UpdateNoteRequest:
+      type: object
+      additionalProperties: false
+      required: [content]
+      properties:
+        content:
+          $ref: '#/components/schemas/NoteContent'
+        is_checked:
+          type: boolean
+          default: false
+    ChecklistName:
+      type: string
+      minLength: 1
+      description: The checklist name must contain a non-whitespace character.
+      example: Cooking
+    NoteContent:
+      type: string
+      minLength: 1
+      description: The note content must contain a non-whitespace character.
+      example: Buy milk
+    CreationTimestamp:
+      type: string
+      format: date-time
+      nullable: true
+      description: RFC 3339 creation time, typically supplied for offline creation. The server uses its current UTC time if the field is omitted or null.
+      example: "2026-11-15T09:00:00Z"
+    Error:
+      type: object
+      required: [Code, Message]
+      properties:
+        Code:
+          type: integer
+          description: HTTP status code.
+        Message:
+          type: string
+          description: Error message.
