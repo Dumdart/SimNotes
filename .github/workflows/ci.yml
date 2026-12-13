@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-tests:
+    name: Go API tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: src/api/go.mod
+          cache-dependency-path: src/api/go.sum
+      - name: Run Go tests
+        working-directory: src/api
+        run: go test -count=1 ./...
+
+  android-tests:
+    name: Android host tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '21'
+          cache: gradle
+      - name: Run Android host tests
+        working-directory: src/mobile
+        run: ./gradlew --no-daemon :shared:testAndroidHostTest
+
+  ios-tests:
+    name: iOS simulator tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '21'
+          cache: gradle
+      - name: Run iOS simulator tests
+        working-directory: src/mobile
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+        run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
+
+  mobile-assets:
+    name: Mobile asset tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check policies and platform assets
+        working-directory: src/mobile
+        run: python3 -m unittest discover -s tests -p test_store_assets.py -v
