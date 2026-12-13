@@ -1,33 +1,48 @@
 # SimNotes
 
-A self-hosted notes and checklist app for Android and the browser, with offline editing on Android.
+SimNotes is a project for keeping short notes in notebooks, with Android as the first client and a server you can host yourself. The first milestone is a shared shopping list you can update even when your phone is offline.
 
-**Status:** Early design. The first milestone is a shared shopping list.
+## Product vision
 
+- Browse notebooks from a card overview, then open a notebook to read, add, or edit notes. A checked note clears from the active list and remains available in that notebook's **View Done** screen.
+- Edit on Android while offline, then sync with a server you configure in settings. The sketch shows a visible sync indicator and brief feedback when a save succeeds or fails. Sync over mobile data is envisioned as a setting.
+- Keep the interface simple, with black, gray, and white and Comic Sans-style lettering. A browser client or extension is a possible follow-up.
+- Run the Go service in a container with a database for persistent storage. The sketch explores Nginx in front of the service and a setup command for generating credentials for the mobile client. HTTPS and client authentication are planned.
 
-## First Architecture Scetch
-<img src="docs/SimNotes.svg">
+## Architecture sketch
 
-## Running the API
+![SimNotes sketch showing the Android notebook overview and editor, offline sync, and a self-hosted Go service backed by a database](docs/SimNotes.svg)
 
-From the project root, after installing dependencies with `uv sync`:
+Explore the [mobile wireframes](docs/wireframes) for the note-taking, editing, sync, and completed-note flows.
 
-```powershell
-.\.venv\Scripts\fastapi.exe dev .\src\api\main.py
+## Current status
+
+The Go API is the active backend. It supports creating, reading, updating, and deleting checklists and their notes. It starts with two sample checklists in memory and discards changes on restart. The Python prototype is archived under [archive/api](archive/api).
+
+The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Sync with the Go API, server persistence, deployment, and interactive API documentation are planned.
+
+## Mobile
+
+Open [src/mobile](src/mobile) in Android Studio and run the `androidApp` configuration on an emulator or device. See the [mobile README](src/mobile/README.md) for SDK requirements, iOS setup, and test commands.
+
+## Run the Go API
+
+Install Go 1.27.3 or later as required by [go.mod](src/api/go.mod). Run these commands from the repository root.
+
+```sh
+cd src/api
+go run ./cmd/api
 ```
 
-Open http://127.0.0.1:8000/docs to try the API interactively.
-GET http://127.0.0.1:8000/ is a simple liveness healthcheck returning
-HTTP 200 with `{"status": "ok"}` when the API is running.
+The development server listens on `http://localhost:8000`. Run `curl http://localhost:8000/` (or `curl.exe` in Windows PowerShell) to check that it returns HTTP 200 with `{"status":"ok"}`.
 
-This prototype stores data in memory, starting with two sample checklists.
-Changes reset when the server restarts or reloads. Run one server worker;
-each worker would have its own independent data.
+From `src/api`, run `go test ./...` for the full backend test suite. If you have Make, use `make run` or `make test` as shortcuts. To build a runnable Windows binary, use `go build -o bin/simnote.exe ./cmd/api`.
 
-## CRUD endpoints
+### Endpoints
 
 | Method | Path | Action |
 | --- | --- | --- |
+| GET | / | Health Check |
 | GET | /checklists | List checklists with their notes |
 | POST | /checklists | Create a checklist |
 | GET | /checklists/{checklist_id} | Read a checklist |
@@ -39,21 +54,3 @@ each worker would have its own independent data.
 | PUT | /checklists/{checklist_id}/notes/{note_id} | Replace a note's editable fields |
 | DELETE | /checklists/{checklist_id}/notes/{note_id} | Delete a note |
 | GET | /notes | List all notes as `{"notes": [...]}` |
-
-For checklist creation and updates, send `{"name": "Shopping"}`.
-For note creation and updates, send `{"content": "Milk", "is_checked": false}`.
-The server assigns IDs and creation timestamps. Names and content must not be
-blank; unknown fields are rejected. A PUT replaces the editable fields:
-omitting `is_checked` sets it to `false`. IDs, timestamps, and existing checklist
-notes are preserved on update. New timestamps use UTC.
-
-Creation returns 201, deletion returns 204 with an empty body, and missing
-checklists or notes return 404. Invalid request bodies return 422.
-
-## Tests
-
-Run the full API test suite from the project root:
-
-```powershell
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
-```

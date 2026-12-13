@@ -97,6 +97,6 @@ With an isolated emulator selected it additionally tests offline legal-document
 navigation, cancellation and persistence of data deletion, and privacy access
 when notebook storage is corrupt.
 
-## Python API
+## Go API
 
-The API is maintained separately in `../api`. See the [repository README](../../README.md) for API setup and tests.
+The Go API lives in `../api`. See the [repository README](../../README.md#run-the-go-api) for setup and tests.
