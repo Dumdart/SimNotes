@@ -83,8 +83,6 @@ func newMockDB() *mockDB {
 }
 
 func (d *mockDB) GetAllNotes() (*[]models.Note, error) {
-	time.Sleep(time.Second * 2)
-
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
