@@ -2,7 +2,7 @@
 
 Android and iOS client for SimNotes, built with Kotlin Multiplatform and Compose Multiplatform. Both apps use the UI and Kotlin code in `shared`.
 
-**Status:** Initial project scaffold. The app currently shows the Compose greeting demo. Checklist screens, persistence, and integration with the Python API are not implemented yet.
+**Status:** Initial project scaffold. The app currently shows the Compose greeting demo. Notebook screens, persistence, and integration with the Go API are planned.
 
 ## Project layout
 
@@ -75,6 +75,6 @@ On an Apple Silicon Mac, run the iOS simulator tests:
 
 The existing tests are scaffold checks. iOS tests cannot run on Windows or Linux, so checks on those hosts do not validate the iOS app.
 
-## Python API
+## Go API
 
-The API is maintained separately in `../api`. See the [repository README](../../README.md) for API setup and tests.
+The Go API lives in `../api`. See the [repository README](../../README.md#run-the-go-api) for setup and tests.

@@ -4,7 +4,7 @@ from itertools import count
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from api.data import CheckList, Note, get_data
+from archive.api.data import CheckList, Note, get_data
 
 app = FastAPI()
 
