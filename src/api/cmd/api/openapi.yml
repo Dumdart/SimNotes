@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info:
+  title: SimNotes API
+  version: "1.0.0"
+servers:
+  - url: /
+paths:
+  /:
+    get:
+      summary: Check API health
+      responses:
+        "200":
+          description: The API is running
+          content:
+            application/json:
+              example:
+                status: ok
