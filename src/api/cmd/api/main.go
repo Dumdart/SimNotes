@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"flag"
 	"fmt"
 	"net/http"
@@ -10,6 +11,9 @@ import (
 	"github.com/go-chi/chi"
 	log "github.com/sirupsen/logrus"
 )
+
+//go:embed openapi.yml
+var openAPISpec []byte
 
 func main() {
 	env := loadEnvironment()
@@ -22,18 +26,14 @@ func main() {
 	routes.Routes(r)
 
 	if *env == "dev" {
-		handlers.RegisterApiDocs(r)
+		handlers.RegisterApiDocs(r, openAPISpec)
 	}
 
 	fmt.Println("Starting GO API service ...")
 
-	err := http.ListenAndServe("localhost:8000", r)
-
-	if err != nil {
-		log.Error(err)
+	if err := http.ListenAndServe("localhost:8000", r); err != nil {
+		log.Fatal(err)
 	}
-
-	fmt.Println("Listening on localhost 8000!")
 }
 
 func loadEnvironment() *string {

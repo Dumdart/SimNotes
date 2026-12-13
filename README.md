@@ -19,7 +19,7 @@ Explore the [mobile wireframes](docs/wireframes) for the note-taking, editing, s
 
 The Go API is the active backend. It supports creating, reading, updating, and deleting checklists and their notes. It starts with two sample checklists in memory and discards changes on restart. The Python prototype is archived under [archive/api](archive/api).
 
-The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Sync with the Go API, server persistence, deployment, and interactive API documentation are planned.
+The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Sync with the Go API, server persistence, and deployment are planned.
 
 ## Mobile
 
@@ -35,6 +35,8 @@ go run ./cmd/api
 ```
 
 The development server listens on `http://localhost:8000`. Run `curl http://localhost:8000/` (or `curl.exe` in Windows PowerShell) to check that it returns HTTP 200 with `{"status":"ok"}`.
+
+Run `go run ./cmd/api -env dev` to enable [Swagger UI](http://localhost:8000/docs). The compiled binary also accepts `-env dev`.
 
 From `src/api`, run `go test ./...` for the full backend test suite. If you have Make, use `make run` or `make test` as shortcuts. To build a runnable Windows binary, use `go build -o bin/simnote.exe ./cmd/api`.
 
@@ -54,3 +56,5 @@ From `src/api`, run `go test ./...` for the full backend test suite. If you have
 | PUT | /checklists/{checklist_id}/notes/{note_id} | Replace a note's editable fields |
 | DELETE | /checklists/{checklist_id}/notes/{note_id} | Delete a note |
 | GET | /notes | List all notes as `{"notes": [...]}` |
+| GET | /docs | Redirect to Swagger UI in dev mode |
+| GET | /openapi.yaml | Serve the OpenAPI specification in dev mode |
