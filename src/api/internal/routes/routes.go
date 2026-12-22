@@ -5,7 +5,7 @@ import (
 	"github.com/go-chi/chi"
 )
 
-func Routes(r *chi.Mux) {
+func Routes(r chi.Router) {
 	r.Get("/", handlers.PingRoute)
 
 	r.Get("/notes", handlers.GetNotesRoute)

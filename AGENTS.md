@@ -18,7 +18,9 @@ Consult [the wireframes](docs/wireframes/) before changing notebook flows. Keep 
 
 ## Making Changes
 
-Keep changes focused. Share note behavior across Android and iOS and keep platform-specific storage in its source set. Format Go with `gofmt`. Use four spaces in Kotlin, PascalCase for types and UI composables, and lower camel case for other functions and properties. Update `cmd/api/openapi.yml` and the README endpoint table when the HTTP contract changes. Keep signing credentials out of Git.
+Keep changes focused. Share note behavior across Android and iOS and keep platform-specific storage in its source set. Format Go with `gofmt`. Use four spaces in Kotlin, PascalCase for types and UI composables, and lower camel case for other functions and properties. Keep signing credentials out of Git.
+
+Document API changes in [openapi.yml](src/api/cmd/api/openapi.yml) as part of the same change. Update the README endpoint table when the HTTP contract changes.
 
 ## Verification
 

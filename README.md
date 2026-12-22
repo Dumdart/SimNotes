@@ -38,6 +38,8 @@ The development server listens on `http://localhost:8000`. Run `curl http://loca
 
 Run `go run ./cmd/api -env dev` to enable [Swagger UI](http://localhost:8000/docs). The compiled binary also accepts `-env dev`.
 
+To enable API authentication, set `SIMNOTES_API_KEY` in the server process environment before starting it. Send the raw key in the `Authorization` header for every API operation, including the health check. An unset or empty variable leaves API authentication disabled. In dev mode, open Swagger UI without a key and use **Authorize** to enter the key for API requests.
+
 From `src/api`, run `go test ./...` for the full backend test suite. If you have Make, use `make run` or `make test` as shortcuts. To build a runnable Windows binary, use `go build -o bin/simnote.exe ./cmd/api`.
 
 ### API logs
@@ -68,5 +70,5 @@ Request completion records include a server-generated request ID, HTTP method, r
 | PUT | /checklists/{checklist_id}/notes/{note_id} | Replace a note's editable fields |
 | DELETE | /checklists/{checklist_id}/notes/{note_id} | Delete a note |
 | GET | /notes | List all notes as `{"notes": [...]}` |
-| GET | /docs | Redirect to Swagger UI in dev mode |
-| GET | /openapi.yaml | Serve the OpenAPI specification in dev mode |
+| GET | /docs | Redirect to Swagger UI in dev mode without an API key |
+| GET | /openapi.yaml | Serve the OpenAPI specification in dev mode without an API key |
