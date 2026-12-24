@@ -93,7 +93,7 @@ func TestChecklistReadRoutes(t *testing.T) {
 		path := fmt.Sprintf("/checklists/%d", i+1)
 		w := request(t, r, "GET", path, "", 200)
 		got := decode[models.ChecklistResponse](t, w).Checklist
-		if got.Id != int64(i+1) || got.Created_at.IsZero() || len(got.Notes) != 3 || !reflect.DeepEqual(got, want) {
+		if got.ID != int64(i+1) || got.Created_at.IsZero() || len(got.Notes) != 3 || !reflect.DeepEqual(got, want) {
 			t.Fatalf("%s = %+v, want %+v", path, got, want)
 		}
 	}
@@ -131,15 +131,15 @@ func createChecklist(t *testing.T, r http.Handler, body string) models.CheckList
 	}
 	w := request(t, r, "POST", "/checklists", body, 201)
 	list := decode[models.ChecklistResponse](t, w).Checklist
-	if list.Id <= 2 {
-		t.Fatalf("unexpected created ID %d", list.Id)
+	if list.ID <= 2 {
+		t.Fatalf("unexpected created ID %d", list.ID)
 	}
 	t.Cleanup(func() {
-		if err := (*db).DeleteChecklist(list.Id); err != nil && err != database.ErrChecklistNotFound {
+		if err := (*db).DeleteChecklist(list.ID); err != nil && err != database.ErrChecklistNotFound {
 			t.Error(err)
 		}
 	})
-	path := fmt.Sprintf("/checklists/%d", list.Id)
+	path := fmt.Sprintf("/checklists/%d", list.ID)
 	got := decode[models.ChecklistResponse](t, request(t, r, "GET", path, "", 200)).Checklist
 	if !reflect.DeepEqual(got, list) {
 		t.Fatalf("stored = %+v, want %+v", got, list)
@@ -168,10 +168,10 @@ func TestCreateOfflineChecklistRoute(t *testing.T) {
 		t.Fatalf("offline checklist = %+v", list)
 	}
 	a, b := list.Notes[0], list.Notes[1]
-	if a.Id <= 6 || a.Content != "Pack" || !a.Is_checked || !a.Created_at.Equal(created.Add(15*time.Minute)) {
+	if a.ID <= 6 || a.Content != "Pack" || !a.Is_checked || !a.Created_at.Equal(created.Add(15*time.Minute)) {
 		t.Errorf("first note = %+v", a)
 	}
-	if b.Id <= a.Id || b.Content != "Leave" || b.Is_checked || b.Created_at.IsZero() || b.Created_at.Location() != time.UTC {
+	if b.ID <= a.ID || b.Content != "Leave" || b.Is_checked || b.Created_at.IsZero() || b.Created_at.Location() != time.UTC {
 		t.Errorf("second note = %+v", b)
 	}
 }
@@ -204,7 +204,7 @@ func TestRenameChecklistRoute(t *testing.T) {
 	r := newRouter()
 	wantError(t, request(t, r, "PUT", "/checklists/bad", `{"name":"X"}`, 400), "Invalid checklist ID")
 	want := createChecklist(t, r, `{"name":"Shopping","notes":[{"content":"Milk"}]}`)
-	path := fmt.Sprintf("/checklists/%d", want.Id)
+	path := fmt.Sprintf("/checklists/%d", want.ID)
 	want.Name = "Groceries"
 	updated := decode[models.ChecklistResponse](t, request(t, r, "PUT", path, `{"name":"Groceries"}`, 200)).Checklist
 	stored := decode[models.ChecklistResponse](t, request(t, r, "GET", path, "", 200)).Checklist
@@ -225,7 +225,7 @@ func TestDeleteChecklistRoute(t *testing.T) {
 	r := newRouter()
 	wantError(t, request(t, r, "DELETE", "/checklists/bad", "", 400), "Invalid checklist ID")
 	list := createChecklist(t, r, `{"name":"Shopping","notes":[{"content":"Eggs"}]}`)
-	path := fmt.Sprintf("/checklists/%d", list.Id)
+	path := fmt.Sprintf("/checklists/%d", list.ID)
 	request(t, r, "DELETE", path, "", 204)
 	for _, method := range []string{"GET", "DELETE"} {
 		wantError(t, request(t, r, method, path, "", 404), "Checklist not found")
@@ -235,8 +235,8 @@ func TestDeleteChecklistRoute(t *testing.T) {
 		t.Fatalf("notes after cascade = %+v", all)
 	}
 	next := createChecklist(t, r, `{"name":"Errands"}`)
-	if next.Id <= list.Id {
-		t.Fatalf("ID %d reused after deleting %d", next.Id, list.Id)
+	if next.ID <= list.ID {
+		t.Fatalf("ID %d reused after deleting %d", next.ID, list.ID)
 	}
 }
 
@@ -244,7 +244,7 @@ func TestListChecklistNotesRoute(t *testing.T) {
 	r := newRouter()
 	for _, body := range []string{`{"name":"Empty"}`, `{"name":"Trip","notes":[{"content":"Pack"}]}`} {
 		list := createChecklist(t, r, body)
-		path := fmt.Sprintf("/checklists/%d/notes", list.Id)
+		path := fmt.Sprintf("/checklists/%d/notes", list.ID)
 		got := decode[models.NotesResponse](t, request(t, r, "GET", path, "", 200)).Notes
 		if !reflect.DeepEqual(got, list.Notes) {
 			t.Fatalf("notes = %#v, want %#v", got, list.Notes)
@@ -256,9 +256,9 @@ func TestListChecklistNotesRoute(t *testing.T) {
 func TestCreateNoteRoute(t *testing.T) {
 	r := newRouter()
 	list := createChecklist(t, r, `{"name":"Shopping"}`)
-	path := fmt.Sprintf("/checklists/%d", list.Id)
+	path := fmt.Sprintf("/checklists/%d", list.ID)
 	note := decode[models.NoteResponse](t, request(t, r, "POST", path+"/notes", `{"content":"Eggs"}`, 201)).Note
-	if note.Id <= 6 || note.Content != "Eggs" || note.Is_checked || note.Created_at.IsZero() || note.Created_at.Location() != time.UTC {
+	if note.ID <= 6 || note.Content != "Eggs" || note.Is_checked || note.Created_at.IsZero() || note.Created_at.Location() != time.UTC {
 		t.Fatalf("new note = %+v", note)
 	}
 	stored := decode[models.ChecklistResponse](t, request(t, r, "GET", path, "", 200)).Checklist
@@ -286,9 +286,9 @@ func TestReplaceNoteRoute(t *testing.T) {
 	wantError(t, request(t, r, "PUT", "/checklists/bad/notes/1", `{"content":"X"}`, 400), "Invalid checklist ID")
 	wantError(t, request(t, r, "PUT", "/checklists/1/notes/bad", `{"content":"X"}`, 400), "Invalid note ID")
 	list := createChecklist(t, r, `{"name":"Shopping","notes":[{"content":"Milk"}]}`)
-	parent := fmt.Sprintf("/checklists/%d", list.Id)
+	parent := fmt.Sprintf("/checklists/%d", list.ID)
 	want := list.Notes[0]
-	path := fmt.Sprintf("%s/notes/%d", parent, want.Id)
+	path := fmt.Sprintf("%s/notes/%d", parent, want.ID)
 	request(t, r, "PUT", path, `{"content":"X","created_at":"2026-11-15T09:00:00Z"}`, 422)
 	for _, tc := range []struct {
 		body, content string
@@ -313,8 +313,8 @@ func TestReplaceNoteRoute(t *testing.T) {
 func TestDeleteNoteRoute(t *testing.T) {
 	r := newRouter()
 	list := createChecklist(t, r, `{"name":"Trip","notes":[{"content":"Pack"},{"content":"Leave"}]}`)
-	parent := fmt.Sprintf("/checklists/%d", list.Id)
-	path := fmt.Sprintf("%s/notes/%d", parent, list.Notes[0].Id)
+	parent := fmt.Sprintf("/checklists/%d", list.ID)
+	path := fmt.Sprintf("%s/notes/%d", parent, list.Notes[0].ID)
 	request(t, r, "DELETE", path, "", 204)
 	wantError(t, request(t, r, "DELETE", path, "", 404), "Note not found")
 	stored := decode[models.ChecklistResponse](t, request(t, r, "GET", parent, "", 200)).Checklist
@@ -346,11 +346,11 @@ func TestNoteLookupErrors(t *testing.T) {
 func TestInvalidNoteBodies(t *testing.T) {
 	r := newRouter()
 	list := createChecklist(t, r, `{"name":"Shopping","notes":[{"content":"Milk"}]}`)
-	parent := fmt.Sprintf("/checklists/%d", list.Id)
+	parent := fmt.Sprintf("/checklists/%d", list.ID)
 	for _, method := range []string{"POST", "PUT"} {
 		path := parent + "/notes"
 		if method == "PUT" {
-			path += fmt.Sprintf("/%d", list.Notes[0].Id)
+			path += fmt.Sprintf("/%d", list.Notes[0].ID)
 		}
 		for _, body := range []string{`{`, `{}`, `{"content":" "}`, `{"content":null}`, `{"content":1}`, `{"content":"X","id":7}`, `{"content":"X","is_checked":null}`, `{"content":"X","is_checked":"invalid"}`, `{"content":"X"}{}`} {
 			t.Run(method+" "+body, func(t *testing.T) {

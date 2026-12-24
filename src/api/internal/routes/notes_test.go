@@ -54,19 +54,19 @@ func TestGetNotesRoute(t *testing.T) {
 	}
 
 	expected := []models.Note{
-		{Id: 1, Content: "Milk", Is_checked: true, Created_at: time.Date(2026, time.November, 15, 9, 1, 0, 0, time.UTC)},
-		{Id: 2, Content: "Bread", Created_at: time.Date(2026, time.November, 15, 9, 2, 0, 0, time.UTC)},
-		{Id: 3, Content: "Ginger", Created_at: time.Date(2026, time.November, 15, 9, 3, 0, 0, time.UTC)},
-		{Id: 4, Content: "Do the laundry", Is_checked: true, Created_at: time.Date(2026, time.November, 15, 10, 1, 0, 0, time.UTC)},
-		{Id: 5, Content: "Water the plants", Created_at: time.Date(2026, time.November, 15, 10, 2, 0, 0, time.UTC)},
-		{Id: 6, Content: "Clean the kitchen", Created_at: time.Date(2026, time.November, 15, 10, 3, 0, 0, time.UTC)},
+		{ID: 1, Content: "Milk", Is_checked: true, Created_at: time.Date(2026, time.November, 15, 9, 1, 0, 0, time.UTC)},
+		{ID: 2, Content: "Bread", Created_at: time.Date(2026, time.November, 15, 9, 2, 0, 0, time.UTC)},
+		{ID: 3, Content: "Ginger", Created_at: time.Date(2026, time.November, 15, 9, 3, 0, 0, time.UTC)},
+		{ID: 4, Content: "Do the laundry", Is_checked: true, Created_at: time.Date(2026, time.November, 15, 10, 1, 0, 0, time.UTC)},
+		{ID: 5, Content: "Water the plants", Created_at: time.Date(2026, time.November, 15, 10, 2, 0, 0, time.UTC)},
+		{ID: 6, Content: "Clean the kitchen", Created_at: time.Date(2026, time.November, 15, 10, 3, 0, 0, time.UTC)},
 	}
 	if len(body.Notes) != len(expected) {
 		t.Fatalf("received %d notes, want %d", len(body.Notes), len(expected))
 	}
 	for i, want := range expected {
 		got := body.Notes[i]
-		if got.Id != want.Id || got.Content != want.Content || got.Is_checked != want.Is_checked || !got.Created_at.Equal(want.Created_at) {
+		if got.ID != want.ID || got.Content != want.Content || got.Is_checked != want.Is_checked || !got.Created_at.Equal(want.Created_at) {
 			t.Errorf("notes[%d] = %+v, want %+v", i, got, want)
 		}
 	}

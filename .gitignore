@@ -22,3 +22,4 @@ coverage.xml
 
 # Go API log output
 simnotes.log
+src/db/sim_notes.db

@@ -30,33 +30,33 @@ func TestMockChecklistLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if checklist.Id <= 2 || checklist.Created_at.IsZero() || checklist.Notes == nil || len(checklist.Notes) != 0 {
+	if checklist.ID <= 2 || checklist.Created_at.IsZero() || checklist.Notes == nil || len(checklist.Notes) != 0 {
 		t.Fatalf("new checklist = %+v, want a new ID, timestamp, and empty notes", checklist)
 	}
 
 	list, err := db.GetChecklists()
-	if err != nil || len(list) != 3 || list[2].Id != checklist.Id {
+	if err != nil || len(list) != 3 || list[2].ID != checklist.ID {
 		t.Fatalf("checklists = %+v, err = %v, want two fixtures and the new checklist", list, err)
 	}
 
-	updated, err := db.UpdateChecklist(checklist.Id, "Groceries")
-	if err != nil || updated.Name != "Groceries" || updated.Id != checklist.Id || !updated.Created_at.Equal(checklist.Created_at) {
+	updated, err := db.UpdateChecklist(checklist.ID, "Groceries")
+	if err != nil || updated.Name != "Groceries" || updated.ID != checklist.ID || !updated.Created_at.Equal(checklist.Created_at) {
 		t.Fatalf("updated checklist = %+v, err = %v, want only the name changed", updated, err)
 	}
-	got, err := db.GetChecklist(checklist.Id)
+	got, err := db.GetChecklist(checklist.ID)
 	if err != nil || got.Name != updated.Name {
 		t.Fatalf("get updated checklist = %+v, err = %v", got, err)
 	}
 
-	if err := db.DeleteChecklist(checklist.Id); err != nil {
+	if err := db.DeleteChecklist(checklist.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.GetChecklist(checklist.Id); !errors.Is(err, ErrChecklistNotFound) {
+	if _, err := db.GetChecklist(checklist.ID); !errors.Is(err, ErrChecklistNotFound) {
 		t.Fatalf("get deleted checklist: %v, want ErrChecklistNotFound", err)
 	}
 	next, err := db.CreateChecklist(models.CreateChecklistRequest{Name: "Errands"})
-	if err != nil || next.Id <= checklist.Id {
-		t.Fatalf("next checklist = %+v, err = %v, want ID greater than %d", next, err, checklist.Id)
+	if err != nil || next.ID <= checklist.ID {
+		t.Fatalf("next checklist = %+v, err = %v, want ID greater than %d", next, err, checklist.ID)
 	}
 }
 
@@ -83,7 +83,7 @@ func TestMockChecklistWritesRejectBlankName(t *testing.T) {
 				t.Fatalf("create checklist with name %q: %v, want ErrInvalidChecklistName", tt.name, err)
 			}
 
-			_, err = db.UpdateChecklist(before[0].Id, tt.name)
+			_, err = db.UpdateChecklist(before[0].ID, tt.name)
 			if !errors.Is(err, ErrInvalidChecklistName) {
 				t.Fatalf("rename checklist to %q: %v, want ErrInvalidChecklistName", tt.name, err)
 			}
@@ -155,7 +155,7 @@ func TestMockCreateChecklistWithInitialNotes(t *testing.T) {
 		t.Errorf("second note = %+v, want the requested content, unchecked, with a default timestamp", second)
 	}
 
-	stored, err := db.GetChecklist(checklist.Id)
+	stored, err := db.GetChecklist(checklist.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestMockCreateChecklistWithInitialNotes(t *testing.T) {
 	}
 
 	checklist.Notes[0].Content = "Changed returned note"
-	got, err := db.GetNote(checklist.Id, first.Id)
+	got, err := db.GetNote(checklist.ID, first.ID)
 	if err != nil || got != first {
 		t.Fatalf("get note after mutating create response = %+v, err = %v, want %+v", got, err, first)
 	}
@@ -183,7 +183,7 @@ func TestMockNoteWritesRejectBlankContent(t *testing.T) {
 	if _, err := db.CreateNote(1, models.CreateNoteRequest{Content: ""}); !errors.Is(err, ErrInvalidNoteContent) {
 		t.Errorf("create blank note: %v, want ErrInvalidNoteContent", err)
 	}
-	if _, err := db.UpdateNote(1, before[0].Id, "\u00a0\u2003", false); !errors.Is(err, ErrInvalidNoteContent) {
+	if _, err := db.UpdateNote(1, before[0].ID, "\u00a0\u2003", false); !errors.Is(err, ErrInvalidNoteContent) {
 		t.Errorf("update note with whitespace: %v, want ErrInvalidNoteContent", err)
 	}
 
@@ -199,49 +199,49 @@ func TestMockNoteLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	note, err := db.CreateNote(checklist.Id, models.CreateNoteRequest{Content: "Eggs"})
+	note, err := db.CreateNote(checklist.ID, models.CreateNoteRequest{Content: "Eggs"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if note.Id <= 6 || note.Created_at.IsZero() || note.Is_checked {
+	if note.ID <= 6 || note.Created_at.IsZero() || note.Is_checked {
 		t.Fatalf("new note = %+v, want a new ID and timestamp, unchecked", note)
 	}
 
-	got, err := db.GetNote(checklist.Id, note.Id)
+	got, err := db.GetNote(checklist.ID, note.ID)
 	if err != nil || got != note {
 		t.Fatalf("get new note = %+v, err = %v, want %+v", got, err, note)
 	}
-	if _, err := db.UpdateNote(1, note.Id, "Wrong parent", true); !errors.Is(err, ErrNoteNotFound) {
+	if _, err := db.UpdateNote(1, note.ID, "Wrong parent", true); !errors.Is(err, ErrNoteNotFound) {
 		t.Fatalf("update under wrong checklist: %v, want ErrNoteNotFound", err)
 	}
-	if err := db.DeleteNote(1, note.Id); !errors.Is(err, ErrNoteNotFound) {
+	if err := db.DeleteNote(1, note.ID); !errors.Is(err, ErrNoteNotFound) {
 		t.Fatalf("delete under wrong checklist: %v, want ErrNoteNotFound", err)
 	}
 
-	updated, err := db.UpdateNote(checklist.Id, note.Id, "Six eggs", true)
-	if err != nil || updated.Content != "Six eggs" || !updated.Is_checked || updated.Id != note.Id || !updated.Created_at.Equal(note.Created_at) {
+	updated, err := db.UpdateNote(checklist.ID, note.ID, "Six eggs", true)
+	if err != nil || updated.Content != "Six eggs" || !updated.Is_checked || updated.ID != note.ID || !updated.Created_at.Equal(note.Created_at) {
 		t.Fatalf("updated note = %+v, err = %v, want only content and checked status changed", updated, err)
 	}
-	notes, err := db.GetChecklistNotes(checklist.Id)
+	notes, err := db.GetChecklistNotes(checklist.ID)
 	if err != nil || len(notes) != 1 || notes[0] != updated {
 		t.Fatalf("checklist notes = %+v, err = %v, want just %+v", notes, err, updated)
 	}
 
-	if err := db.DeleteNote(checklist.Id, note.Id); err != nil {
+	if err := db.DeleteNote(checklist.ID, note.ID); err != nil {
 		t.Fatal(err)
 	}
-	notes, err = db.GetChecklistNotes(checklist.Id)
+	notes, err = db.GetChecklistNotes(checklist.ID)
 	if err != nil || notes == nil || len(notes) != 0 {
 		t.Fatalf("notes after deletion = %+v, err = %v, want an empty slice", notes, err)
 	}
-	next, err := db.CreateNote(checklist.Id, models.CreateNoteRequest{Content: "Bread", IsChecked: true})
-	if err != nil || next.Id <= note.Id {
-		t.Fatalf("next note = %+v, err = %v, want ID greater than %d", next, err, note.Id)
+	next, err := db.CreateNote(checklist.ID, models.CreateNoteRequest{Content: "Bread", IsChecked: true})
+	if err != nil || next.ID <= note.ID {
+		t.Fatalf("next note = %+v, err = %v, want ID greater than %d", next, err, note.ID)
 	}
-	if err := db.DeleteChecklist(checklist.Id); err != nil {
+	if err := db.DeleteChecklist(checklist.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.GetNote(checklist.Id, next.Id); !errors.Is(err, ErrChecklistNotFound) {
+	if _, err := db.GetNote(checklist.ID, next.ID); !errors.Is(err, ErrChecklistNotFound) {
 		t.Fatalf("get note under deleted checklist: %v, want ErrChecklistNotFound", err)
 	}
 	allNotes, err := db.GetAllNotes()
@@ -249,8 +249,8 @@ func TestMockNoteLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, remaining := range *allNotes {
-		if remaining.Id == note.Id || remaining.Id == next.Id {
-			t.Errorf("deleted note %d still in all notes", remaining.Id)
+		if remaining.ID == note.ID || remaining.ID == next.ID {
+			t.Errorf("deleted note %d still in all notes", remaining.ID)
 		}
 	}
 }
@@ -305,10 +305,10 @@ func TestMockConcurrentNoteCreates(t *testing.T) {
 		if got.err != nil {
 			t.Error(got.err)
 		}
-		if ids[got.note.Id] {
-			t.Errorf("duplicate note ID %d", got.note.Id)
+		if ids[got.note.ID] {
+			t.Errorf("duplicate note ID %d", got.note.ID)
 		}
-		ids[got.note.Id] = true
+		ids[got.note.ID] = true
 	}
 	notes, err := db.GetChecklistNotes(1)
 	if err != nil || len(notes) != 3+count {
@@ -386,15 +386,15 @@ func TestMockNoteIDsSpanChecklists(t *testing.T) {
 	if err != nil || len(list.Notes) != 2 {
 		t.Fatalf("create = %+v, err = %v", list, err)
 	}
-	first, last := list.Notes[0].Id, list.Notes[1].Id
+	first, last := list.Notes[0].ID, list.Notes[1].ID
 	if first <= 6 || last <= first {
 		t.Fatalf("initial note IDs = %d, %d, want increasing IDs after 6", first, last)
 	}
-	if err := db.DeleteChecklist(list.Id); err != nil {
+	if err := db.DeleteChecklist(list.ID); err != nil {
 		t.Fatal(err)
 	}
 	next, err := db.CreateNote(1, models.CreateNoteRequest{Content: "Juice", IsChecked: true})
-	if err != nil || next.Id <= last || !next.Is_checked || next.Created_at.Location() != time.UTC {
+	if err != nil || next.ID <= last || !next.Is_checked || next.Created_at.Location() != time.UTC {
 		t.Fatalf("next note = %+v, err = %v, want checked, UTC and ID above %d", next, err, last)
 	}
 }
@@ -406,7 +406,7 @@ func TestMockCreateOfflineNote(t *testing.T) {
 	if err != nil || !note.Created_at.Equal(created) || !note.Is_checked || note.Content != "Coffee" {
 		t.Fatalf("offline note = %+v, err = %v, want checked Coffee created at %v", note, err, created)
 	}
-	stored, err := db.GetNote(1, note.Id)
+	stored, err := db.GetNote(1, note.ID)
 	if err != nil || stored != note {
 		t.Fatalf("stored = %+v, err = %v, want %+v", stored, err, note)
 	}

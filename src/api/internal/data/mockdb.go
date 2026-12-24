@@ -18,24 +18,24 @@ type mockDB struct {
 
 var seedChecklists = []models.CheckList{
 	{
-		Id:         1,
+		ID:         1,
 		Name:       "Cooking",
 		Created_at: time.Date(2026, time.November, 15, 9, 0, 0, 0, time.UTC),
 		Notes: []models.Note{
 			{
-				Id:         1,
+				ID:         1,
 				Content:    "Milk",
 				Is_checked: true,
 				Created_at: time.Date(2026, time.November, 15, 9, 1, 0, 0, time.UTC),
 			},
 			{
-				Id:         2,
+				ID:         2,
 				Content:    "Bread",
 				Is_checked: false,
 				Created_at: time.Date(2026, time.November, 15, 9, 2, 0, 0, time.UTC),
 			},
 			{
-				Id:         3,
+				ID:         3,
 				Content:    "Ginger",
 				Is_checked: false,
 				Created_at: time.Date(2026, time.November, 15, 9, 3, 0, 0, time.UTC),
@@ -43,24 +43,24 @@ var seedChecklists = []models.CheckList{
 		},
 	},
 	{
-		Id:         2,
+		ID:         2,
 		Name:       "Weekend tasks",
 		Created_at: time.Date(2026, time.November, 15, 10, 0, 0, 0, time.UTC),
 		Notes: []models.Note{
 			{
-				Id:         4,
+				ID:         4,
 				Content:    "Do the laundry",
 				Is_checked: true,
 				Created_at: time.Date(2026, time.November, 15, 10, 1, 0, 0, time.UTC),
 			},
 			{
-				Id:         5,
+				ID:         5,
 				Content:    "Water the plants",
 				Is_checked: false,
 				Created_at: time.Date(2026, time.November, 15, 10, 2, 0, 0, time.UTC),
 			},
 			{
-				Id:         6,
+				ID:         6,
 				Content:    "Clean the kitchen",
 				Is_checked: false,
 				Created_at: time.Date(2026, time.November, 15, 10, 3, 0, 0, time.UTC),
@@ -74,9 +74,9 @@ var sharedMockDB = newMockDB()
 func newMockDB() *mockDB {
 	db := &mockDB{checklists: cloneChecklists(seedChecklists)}
 	for _, checklist := range db.checklists {
-		db.lastChecklistID = max(db.lastChecklistID, checklist.Id)
+		db.lastChecklistID = max(db.lastChecklistID, checklist.ID)
 		for _, note := range checklist.Notes {
-			db.lastNoteID = max(db.lastNoteID, note.Id)
+			db.lastNoteID = max(db.lastNoteID, note.ID)
 		}
 	}
 	return db
@@ -127,7 +127,7 @@ func (d *mockDB) CreateChecklist(data models.CreateChecklistRequest) (models.Che
 	}
 
 	checklist := models.CheckList{
-		Id:         d.lastChecklistID,
+		ID:         d.lastChecklistID,
 		Name:       data.Name,
 		Notes:      notes,
 		Created_at: *data.Created_at,
@@ -183,7 +183,7 @@ func newNote(id int64, data models.CreateNoteRequest, createdAt time.Time) model
 	if data.CreatedAt != nil {
 		createdAt = *data.CreatedAt
 	}
-	return models.Note{Id: id, Content: data.Content, Is_checked: data.IsChecked, Created_at: createdAt}
+	return models.Note{ID: id, Content: data.Content, Is_checked: data.IsChecked, Created_at: createdAt}
 }
 
 func (d *mockDB) CreateNote(checklistID int64, data models.CreateNoteRequest) (models.Note, error) {
@@ -252,7 +252,7 @@ func (d *mockDB) DeleteNote(checklistID, noteID int64) error {
 // Callers hold the store lock while looking up or using slice indices.
 func (d *mockDB) checklistIndex(checklistID int64) (int, error) {
 	for i := range d.checklists {
-		if d.checklists[i].Id == checklistID {
+		if d.checklists[i].ID == checklistID {
 			return i, nil
 		}
 	}
@@ -266,7 +266,7 @@ func (d *mockDB) findNote(checklistID, noteID int64) (*models.CheckList, int, er
 	}
 	checklist := &d.checklists[index]
 	for i := range checklist.Notes {
-		if checklist.Notes[i].Id == noteID {
+		if checklist.Notes[i].ID == noteID {
 			return checklist, i, nil
 		}
 	}

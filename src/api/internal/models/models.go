@@ -8,10 +8,11 @@ import (
 )
 
 type Note struct {
-	Id         int64     `json:"id"`
-	Content    string    `json:"content"`
-	Is_checked bool      `json:"is_checked"`
-	Created_at time.Time `json:"created_at"`
+	ID          int64     `json:"id" gorm:"primaryKey"`
+	ChecklistID int64     `json:"-"`
+	Content     string    `json:"content"`
+	Is_checked  bool      `json:"is_checked"`
+	Created_at  time.Time `json:"created_at" gorm:"autoCreateTime"`
 }
 
 type NotesResponse struct {
@@ -23,10 +24,10 @@ type NoteResponse struct {
 }
 
 type CheckList struct {
-	Id         int64     `json:"id"`
+	ID         int64     `json:"id" gorm:"primaryKey"`
 	Name       string    `json:"name"`
-	Created_at time.Time `json:"created_at"`
-	Notes      []Note    `json:"notes"`
+	Notes      []Note    `json:"notes" gorm:"foreignKey:ChecklistID;constraint:OnDelete:CASCADE;"`
+	Created_at time.Time `json:"created_at" gorm:"autoCreateTime"`
 }
 
 type ChecklistsResponse struct {
