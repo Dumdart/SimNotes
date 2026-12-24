@@ -11,13 +11,9 @@ import (
 )
 
 func GetNotesRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
-	notes, err := (*db).GetAllNotes()
+	notes, err := db.GetAllNotes(r.Context())
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -31,13 +27,9 @@ func GetNotesRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetCheckListsRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
-	cl, err := (*db).GetChecklists()
+	cl, err := db.GetChecklists(r.Context())
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -51,11 +43,7 @@ func GetCheckListsRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func CreateChecklistRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	var data models.CreateChecklistRequest
 
@@ -70,7 +58,7 @@ func CreateChecklistRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklist, err := (*db).CreateChecklist(data)
+	checklist, err := db.CreateChecklist(r.Context(), data)
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -80,11 +68,7 @@ func CreateChecklistRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetChecklistRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	id, err := checklistIDFromPath(r)
 
@@ -93,7 +77,7 @@ func GetChecklistRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklist, err := (*db).GetChecklist(id)
+	checklist, err := db.GetChecklist(r.Context(), id)
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -103,11 +87,7 @@ func GetChecklistRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateChecklistRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	id, err := checklistIDFromPath(r)
 	if err != nil {
@@ -123,7 +103,7 @@ func UpdateChecklistRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklist, err := (*db).UpdateChecklist(id, data.Name)
+	checklist, err := db.UpdateChecklist(r.Context(), id, data.Name)
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -133,11 +113,7 @@ func UpdateChecklistRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteChecklistRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	id, err := checklistIDFromPath(r)
 	if err != nil {
@@ -145,7 +121,7 @@ func DeleteChecklistRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := (*db).DeleteChecklist(id); err != nil {
+	if err := db.DeleteChecklist(r.Context(), id); err != nil {
 		handleDatabaseErrors(w, err)
 		return
 	}
@@ -154,11 +130,7 @@ func DeleteChecklistRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetChecklistNotesRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	id, err := checklistIDFromPath(r)
 
@@ -167,7 +139,7 @@ func GetChecklistNotesRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notes, err := (*db).GetChecklistNotes(id)
+	notes, err := db.GetChecklistNotes(r.Context(), id)
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -177,11 +149,7 @@ func GetChecklistNotesRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func CreateNoteRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	clID, err := checklistIDFromPath(r)
 
@@ -197,7 +165,7 @@ func CreateNoteRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	note, err := (*db).CreateNote(clID, data)
+	note, err := db.CreateNote(r.Context(), clID, data)
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -207,11 +175,7 @@ func CreateNoteRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetNoteRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	clID, err := checklistIDFromPath(r)
 
@@ -227,7 +191,7 @@ func GetNoteRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	note, err := (*db).GetNote(clID, noteID)
+	note, err := db.GetNote(r.Context(), clID, noteID)
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -237,11 +201,7 @@ func GetNoteRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateNoteRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	clID, err := checklistIDFromPath(r)
 	if err != nil {
@@ -266,7 +226,7 @@ func UpdateNoteRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	note, err := (*db).UpdateNote(clID, noteID, data.Content, *data.IsChecked)
+	note, err := db.UpdateNote(r.Context(), clID, noteID, data.Content, *data.IsChecked)
 	if err != nil {
 		handleDatabaseErrors(w, err)
 		return
@@ -276,11 +236,7 @@ func UpdateNoteRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteNoteRoute(w http.ResponseWriter, r *http.Request) {
-	db, err := database.NewDatabase()
-	if err != nil {
-		api.InternalErrorHandler(w)
-		return
-	}
+	db := database.NewDatabase()
 
 	clID, err := checklistIDFromPath(r)
 
@@ -296,7 +252,7 @@ func DeleteNoteRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := (*db).DeleteNote(clID, noteID); err != nil {
+	if err := db.DeleteNote(r.Context(), clID, noteID); err != nil {
 		handleDatabaseErrors(w, err)
 		return
 	}
