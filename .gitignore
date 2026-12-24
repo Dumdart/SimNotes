@@ -22,4 +22,9 @@ coverage.xml
 
 # Go API log output
 simnotes.log
-src/db/sim_notes.db
+
+# SimNotes SQLite database and sidecars
+sim_notes.db
+sim_notes.db-journal
+sim_notes.db-wal
+sim_notes.db-shm

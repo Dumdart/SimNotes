@@ -20,12 +20,13 @@ func main() {
 	environment := flag.String("env", "prod", "Runtime environment")
 	logFile := flag.String("log-file", "logs/simnotes.log", "Path to the append-only JSON log file")
 	logLevel := flag.String("log-level", "info", "Minimum log level (trace, debug, info, warn, error)")
+	dbPath := flag.String("db-path", "", "Path to the SQLite database file (default ../db/sim_notes.db)")
 	flag.Parse()
 
-	os.Exit(run(*environment, *logFile, *logLevel, os.Getenv("SIMNOTES_API_KEY")))
+	os.Exit(run(*environment, *logFile, *logLevel, *dbPath, os.Getenv("SIMNOTES_API_KEY")))
 }
 
-func run(environment, logPath, logLevel, apiKey string) int {
+func run(environment, logPath, logLevel, dbPath, apiKey string) int {
 	// Logging
 	logger, logFile, err := openLogger(os.Stderr, logPath, logLevel)
 	if err != nil {
@@ -34,10 +35,12 @@ func run(environment, logPath, logLevel, apiKey string) int {
 	}
 	defer logFile.Close()
 
-	if err := tools.InitSqliteDB(logger); err != nil {
+	closeDB, err := tools.InitSqliteDB(logger, dbPath)
+	if err != nil {
 		logger.WithError(err).Error("initialize SQLite storage")
 		return 1
 	}
+	defer closeDB()
 
 	// Routes & Middleware
 	r := chi.NewRouter()

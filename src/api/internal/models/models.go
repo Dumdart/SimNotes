@@ -9,7 +9,7 @@ import (
 
 type Note struct {
 	ID          int64     `json:"id" gorm:"primaryKey"`
-	ChecklistID int64     `json:"-"`
+	ChecklistID int64     `json:"-" gorm:"index"`
 	Content     string    `json:"content"`
 	Is_checked  bool      `json:"is_checked"`
 	Created_at  time.Time `json:"created_at"`

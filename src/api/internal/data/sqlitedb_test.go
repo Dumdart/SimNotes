@@ -5,14 +5,61 @@ import (
 	"database/sql"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 	"time"
 
 	"github.com/Dumdart/SimNotes/src/api/internal/models"
 	"github.com/sirupsen/logrus"
 )
+
+func TestSQLiteDirectoryPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix directory permissions")
+	}
+
+	root := t.TempDir()
+	defaultDir := filepath.Join(root, "db")
+	apiDir := filepath.Join(root, "api")
+	for _, dir := range []string{defaultDir, apiDir} {
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Chmod(defaultDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(apiDir)
+
+	path, err := prepareSQLitePath("")
+	if err != nil || path != filepath.Join(defaultDir, "sim_notes.db") {
+		t.Fatalf("default path = %q, error = %v", path, err)
+	}
+
+	customDir := filepath.Join(root, "custom")
+	customPath := filepath.Join(customDir, "notes.db")
+	if _, err := prepareSQLitePath(customPath); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{defaultDir, customDir} {
+		info, err := os.Stat(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != 0o700 {
+			t.Errorf("%s mode = %o, want 700", dir, info.Mode().Perm())
+		}
+	}
+	if err := os.Chmod(customDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := prepareSQLitePath(customPath); err == nil {
+		t.Fatal("expected a shared custom directory to be rejected")
+	}
+}
 
 func TestSQLiteChecklistAndNoteLifecycle(t *testing.T) {
 	ctx := t.Context()
@@ -278,10 +325,12 @@ func TestSQLiteCreateChecklistRollsBackOnNoteInsertError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = db.CreateChecklist(t.Context(), models.CreateChecklistRequest{
-		Name:  "Shopping",
-		Notes: []models.CreateNoteRequest{{Content: "Milk"}, {Content: "Rejected"}},
-	})
+	initialNotes := make([]models.CreateNoteRequest, sqliteBatchSize+1)
+	for i := range initialNotes {
+		initialNotes[i].Content = "Milk"
+	}
+	initialNotes[sqliteBatchSize].Content = "Rejected"
+	_, err = db.CreateChecklist(t.Context(), models.CreateChecklistRequest{Name: "Shopping", Notes: initialNotes})
 	if err == nil {
 		t.Fatal("expected note insert to fail")
 	}

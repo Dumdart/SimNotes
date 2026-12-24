@@ -36,7 +36,9 @@ go run ./cmd/api
 
 The development server listens on `http://localhost:8000`. Run `curl http://localhost:8000/` (or `curl.exe` in Windows PowerShell) to check that it returns HTTP 200 with `{"status":"ok"}`.
 
-The server opens `../db/sim_notes.db` relative to its working directory. When launched from `src/api`, it creates or opens `src/db/sim_notes.db` at startup. A new database starts empty.
+The server opens `../db/sim_notes.db` relative to its working directory. When launched from `src/api`, it creates or opens `src/db/sim_notes.db` at startup. A new database starts empty. For a compiled server, pass `-db-path` with an absolute filename and reuse it across launches.
+
+On Unix, the server restricts the default database directory and creates new database directories with mode `0700` to protect the database and SQLite journal files. An existing custom database directory must already be accessible only to its owner. On Windows, use a directory whose access permissions are restricted to the service account.
 
 Run `go run ./cmd/api -env dev` to enable [Swagger UI](http://localhost:8000/docs). The compiled binary also accepts `-env dev`.
 

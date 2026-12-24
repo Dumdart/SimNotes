@@ -5,6 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/Dumdart/SimNotes/src/api/internal/models"
@@ -18,13 +22,69 @@ type sqliteDB struct {
 	data *gorm.DB
 }
 
-func InitSqliteDB(logger *logrus.Logger) error {
-	db, err := openSqliteDB(logger, "file:../db/sim_notes.db")
+// Keep both preload queries and multi-row inserts below SQLite's variable limit.
+const sqliteBatchSize = 200
+
+// InitSqliteDB installs SQLite as the shared store. Close it after serving stops.
+func InitSqliteDB(logger *logrus.Logger, path string) (func() error, error) {
+	path, err := prepareSQLitePath(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	uriPath := url.URL{Path: filepath.ToSlash(path)}
+	db, err := openSqliteDB(logger, "file:"+uriPath.EscapedPath())
+	if err != nil {
+		return nil, err
+	}
+	pool, err := db.data.DB()
+	if err != nil {
+		return nil, err
+	}
+	previous := sharedDatabase
 	sharedDatabase = db
-	return nil
+	return func() error {
+		sharedDatabase = previous
+		return pool.Close()
+	}, nil
+}
+
+func prepareSQLitePath(path string) (string, error) {
+	useDefault := path == ""
+	if useDefault {
+		path = filepath.Join("..", "db", "sim_notes.db")
+	}
+	absolutePath, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Dir(absolutePath)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("create SQLite directory: %w", err)
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("SQLite directory %q must be a real directory", dir)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
+		if !useDefault {
+			return "", fmt.Errorf("SQLite directory %q must be accessible only to its owner (mode 0700)", dir)
+		}
+		// The default is a dedicated directory that Git checks out with broader permissions.
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return "", fmt.Errorf("restrict the default SQLite directory: %w", err)
+		}
+	}
+	if info, err := os.Lstat(absolutePath); err == nil {
+		if !info.Mode().IsRegular() {
+			return "", fmt.Errorf("SQLite path %q must be a regular file", absolutePath)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", err
+	}
+	return absolutePath, nil
 }
 
 func openSqliteDB(logger *logrus.Logger, uri string) (*sqliteDB, error) {
@@ -68,13 +128,21 @@ func checklistsWithNotes(db *gorm.DB) gorm.ChainInterface[models.CheckList] {
 }
 
 func (d *sqliteDB) GetChecklists(ctx context.Context) ([]models.CheckList, error) {
-	var checklists []models.CheckList
+	checklists := make([]models.CheckList, 0)
 	err := d.data.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var err error
-		checklists, err = checklistsWithNotes(tx).Order("id").Find(ctx)
-		return err
+		var batch []models.CheckList
+		query := tx.Preload("Notes", func(notes *gorm.DB) *gorm.DB {
+			return notes.Order("id")
+		})
+		return query.FindInBatches(&batch, sqliteBatchSize, func(_ *gorm.DB, _ int) error {
+			checklists = append(checklists, batch...)
+			return nil
+		}).Error
 	}, &sql.TxOptions{ReadOnly: true})
-	return checklists, err
+	if err != nil {
+		return nil, err
+	}
+	return checklists, nil
 }
 
 func (d *sqliteDB) CreateChecklist(ctx context.Context, data models.CreateChecklistRequest) (models.CheckList, error) {
@@ -98,7 +166,9 @@ func (d *sqliteDB) CreateChecklist(ctx context.Context, data models.CreateCheckl
 		checklist.Notes = append(checklist.Notes, newNote(0, note, now))
 	}
 
-	if err := gorm.G[models.CheckList](d.data).Create(ctx, &checklist); err != nil {
+	// GORM saves the checklist and its batched note associations in one transaction.
+	db := d.data.Session(&gorm.Session{CreateBatchSize: sqliteBatchSize})
+	if err := gorm.G[models.CheckList](db).Create(ctx, &checklist); err != nil {
 		return models.CheckList{}, err
 	}
 	return checklist, nil
