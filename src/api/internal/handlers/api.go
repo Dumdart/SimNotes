@@ -3,7 +3,6 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/Dumdart/SimNotes/src/api/internal/middleware"
 	"github.com/go-chi/chi"
 	chimiddleware "github.com/go-chi/chi/middleware"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
@@ -11,7 +10,6 @@ import (
 
 func Handler(r *chi.Mux) {
 	r.Use(chimiddleware.StripSlashes) // Remove last slash from routes
-	r.Use(middleware.Authorization)
 }
 
 func RegisterApiDocs(r *chi.Mux, openAPISpec []byte) {

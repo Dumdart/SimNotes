@@ -2,8 +2,17 @@ openapi: 3.0.3
 info:
   title: SimNotes API
   version: "1.0.0"
+  description: >-
+    When the server starts with a non-empty `SIMNOTES_API_KEY`, all API
+    operations, including the health check, require that key. If the variable
+    is unset or empty, API requests can omit the `Authorization` header.
+    In development mode, `/docs` and `/openapi.yaml` are accessible without a key.
+    Use Swagger UI's **Authorize** button to supply the key for API requests.
 servers:
   - url: /
+security:
+  - ApiKeyAuth: []
+  - {}
 tags:
   - name: Health
   - name: Checklists
@@ -28,6 +37,8 @@ paths:
                     enum: [ok]
               example:
                 status: ok
+        "401":
+          $ref: '#/components/responses/Unauthorized'
   /notes:
     get:
       tags: [Notes]
@@ -36,6 +47,8 @@ paths:
       responses:
         "200":
           $ref: '#/components/responses/Notes'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "500":
           $ref: '#/components/responses/InternalError'
   /checklists:
@@ -50,6 +63,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChecklistsResponse'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "500":
           $ref: '#/components/responses/InternalError'
     post:
@@ -70,6 +85,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChecklistResponse'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "422":
           description: The JSON could not be decoded, the checklist name is blank, or an initial note has blank content.
           content:
@@ -90,6 +107,8 @@ paths:
           $ref: '#/components/responses/Checklist'
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/ChecklistNotFound'
         "500":
@@ -109,6 +128,8 @@ paths:
           $ref: '#/components/responses/Checklist'
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/ChecklistNotFound'
         "422":
@@ -128,6 +149,8 @@ paths:
           description: The checklist and its notes were deleted.
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/ChecklistNotFound'
         "500":
@@ -144,6 +167,8 @@ paths:
           $ref: '#/components/responses/Notes'
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/ChecklistNotFound'
         "500":
@@ -167,6 +192,8 @@ paths:
                 $ref: '#/components/schemas/NoteResponse'
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/ChecklistNotFound'
         "422":
@@ -186,6 +213,8 @@ paths:
           $ref: '#/components/responses/Note'
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/NoteNotFound'
         "500":
@@ -206,6 +235,8 @@ paths:
           $ref: '#/components/responses/Note'
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/NoteNotFound'
         "422":
@@ -221,11 +252,19 @@ paths:
           description: The note was deleted.
         "400":
           $ref: '#/components/responses/InvalidId'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/NoteNotFound'
         "500":
           $ref: '#/components/responses/InternalError'
 components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Send the raw API key as the entire header value, for example `Authorization: <api-key>`.'
   parameters:
     ChecklistId:
       name: checklist_id
@@ -244,6 +283,15 @@ components:
         type: integer
         format: int64
   responses:
+    Unauthorized:
+      description: Authentication is enabled and the API key is missing, empty, or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            Code: 401
+            Message: Invalid auth-key.
     Checklist:
       description: The checklist with its notes
       content:

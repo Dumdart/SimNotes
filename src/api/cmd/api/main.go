@@ -20,10 +20,11 @@ func main() {
 	logFile := flag.String("log-file", "logs/simnotes.log", "Path to the append-only JSON log file")
 	logLevel := flag.String("log-level", "info", "Minimum log level (trace, debug, info, warn, error)")
 	flag.Parse()
-	os.Exit(run(*environment, *logFile, *logLevel))
+
+	os.Exit(run(*environment, *logFile, *logLevel, os.Getenv("SIMNOTES_API_KEY")))
 }
 
-func run(environment, logPath, logLevel string) int {
+func run(environment, logPath, logLevel, apiKey string) int {
 	logger, logFile, err := openLogger(os.Stderr, logPath, logLevel)
 	if err != nil {
 		logger.WithError(err).Error("configure logging")
@@ -33,20 +34,26 @@ func run(environment, logPath, logLevel string) int {
 
 	r := chi.NewRouter()
 	r.Use(middleware.LogRequests(logger))
-
-	handlers.Handler(r)
-	routes.Routes(r)
-
-	if environment == "dev" {
-		handlers.RegisterApiDocs(r, openAPISpec)
-	}
+	registerRoutes(r, environment, apiKey)
 
 	const address = "localhost:8000"
 	serverLog := logger.WithField("address", address)
-	serverLog.WithField("environment", environment).Info("starting API server")
+	serverLog.WithField("protected", apiKey != "").WithField("environment", environment).Info("starting API server")
 	if err := http.ListenAndServe(address, r); err != nil {
 		serverLog.WithError(err).Error("API server stopped")
 		return 1
 	}
 	return 0
+}
+
+func registerRoutes(r *chi.Mux, environment, apiKey string) {
+	handlers.Handler(r)
+	api := chi.Router(r)
+	if apiKey != "" {
+		api = r.With(middleware.Authorization(apiKey))
+	}
+	routes.Routes(api)
+	if environment == "dev" {
+		handlers.RegisterApiDocs(r, openAPISpec)
+	}
 }

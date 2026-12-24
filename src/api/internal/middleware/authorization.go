@@ -1,18 +1,21 @@
 package middleware
 
 import (
-	"errors"
 	"net/http"
+
+	"github.com/Dumdart/SimNotes/src/api/api"
 )
 
-var UnAuthorizedError = errors.New("Invalid username or token.")
+func Authorization(apiKey string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var token = r.Header.Get("Authorization")
+			if token != apiKey {
+				api.UnAuthorizedHanlder(w)
+				return
+			}
 
-func Authorization(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Add custom key for NoteAPI
-
-		// var token = r.Header.Get("Authorization") // AuthToken
-		// api.RequestErrorHandler(w, UnAuthorizedError)
-		next.ServeHTTP(w, r)
-	})
+			next.ServeHTTP(w, r)
+		})
+	}
 }

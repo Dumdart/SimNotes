@@ -50,4 +50,7 @@ var (
 	NotFoundHandler = func(w http.ResponseWriter, message string) {
 		writeError(w, http.StatusNotFound, message)
 	}
+	UnAuthorizedHanlder = func(w http.ResponseWriter) {
+		writeError(w, http.StatusUnauthorized, "Invalid auth-key.")
+	}
 )
