@@ -11,6 +11,7 @@ var (
 	ErrNoteNotFound         = errors.New("note not found")
 	ErrInvalidChecklistName = errors.New("checklist name is invalid")
 	ErrInvalidNoteContent   = errors.New("note content is invalid")
+	ErrLoggerNotDefined     = errors.New("confiure logger")
 )
 
 type DatabaseInterface interface {
@@ -29,7 +30,7 @@ type DatabaseInterface interface {
 }
 
 func NewDatabase() (*DatabaseInterface, error) {
-	var db DatabaseInterface = sharedMockDB
+	var db DatabaseInterface = sharedSqliteDB
 
 	err := db.SetupDatabase()
 
@@ -38,5 +39,4 @@ func NewDatabase() (*DatabaseInterface, error) {
 	}
 
 	return &db, nil
-
 }
