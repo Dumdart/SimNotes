@@ -1,6 +1,7 @@
 package routes_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -125,17 +126,14 @@ func TestChecklistIDErrors(t *testing.T) {
 // The router shares the process-wide mock store, even across fresh routers.
 func createChecklist(t *testing.T, r http.Handler, body string) models.CheckList {
 	t.Helper()
-	db, err := database.NewDatabase()
-	if err != nil {
-		t.Fatal(err)
-	}
+	db := database.NewDatabase()
 	w := request(t, r, "POST", "/checklists", body, 201)
 	list := decode[models.ChecklistResponse](t, w).Checklist
 	if list.ID <= 2 {
 		t.Fatalf("unexpected created ID %d", list.ID)
 	}
 	t.Cleanup(func() {
-		if err := (*db).DeleteChecklist(list.ID); err != nil && err != database.ErrChecklistNotFound {
+		if err := db.DeleteChecklist(context.Background(), list.ID); err != nil && err != database.ErrChecklistNotFound {
 			t.Error(err)
 		}
 	})

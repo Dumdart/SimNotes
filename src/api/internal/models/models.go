@@ -12,7 +12,7 @@ type Note struct {
 	ChecklistID int64     `json:"-"`
 	Content     string    `json:"content"`
 	Is_checked  bool      `json:"is_checked"`
-	Created_at  time.Time `json:"created_at" gorm:"autoCreateTime"`
+	Created_at  time.Time `json:"created_at"`
 }
 
 type NotesResponse struct {
@@ -27,7 +27,7 @@ type CheckList struct {
 	ID         int64     `json:"id" gorm:"primaryKey"`
 	Name       string    `json:"name"`
 	Notes      []Note    `json:"notes" gorm:"foreignKey:ChecklistID;constraint:OnDelete:CASCADE;"`
-	Created_at time.Time `json:"created_at" gorm:"autoCreateTime"`
+	Created_at time.Time `json:"created_at"`
 }
 
 type ChecklistsResponse struct {

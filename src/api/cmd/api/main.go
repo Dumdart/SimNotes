@@ -34,8 +34,10 @@ func run(environment, logPath, logLevel, apiKey string) int {
 	}
 	defer logFile.Close()
 
-	// Sqlite
-	tools.InitSqliteDB(logger)
+	if err := tools.InitSqliteDB(logger); err != nil {
+		logger.WithError(err).Error("initialize SQLite storage")
+		return 1
+	}
 
 	// Routes & Middleware
 	r := chi.NewRouter()
