@@ -32,8 +32,10 @@ internal class NotesStorageException(message: String, cause: Throwable? = null) 
     Exception(message, cause)
 
 internal class NotesStore(private val storage: NotesStorage) {
-    var notebooks by mutableStateOf(load())
+    private var library by mutableStateOf(load())
         private set
+    val notebooks get() = library.notebooks
+    val connection get() = library.connection
 
     fun createNotebook(name: String): Notebook {
         require(name.isNotBlank())
@@ -52,6 +54,24 @@ internal class NotesStore(private val storage: NotesStorage) {
         updateNote(notebookId, noteId) { it.copy(text = text) }
     }
 
+    fun saveDraft(notebookId: String, notebookName: String, noteId: String?, text: String): String {
+        require(text.isNotBlank())
+        val notebook = notebooks.firstOrNull { it.id == notebookId }
+        if (notebook == null) {
+            // Recover only the draft and write both new IDs atomically.
+            val note = Note(Uuid.random().toString(), text)
+            val recovered = Notebook(Uuid.random().toString(), notebookName, listOf(note))
+            save(notebooks + recovered)
+            return recovered.id
+        }
+        if (noteId != null && notebook.notes.any { it.id == noteId }) {
+            editNote(notebookId, noteId, text)
+        } else {
+            addNote(notebookId, text)
+        }
+        return notebookId
+    }
+
     fun setDone(notebookId: String, noteId: String, isDone: Boolean) {
         updateNote(notebookId, noteId) { it.copy(isDone = isDone) }
     }
@@ -61,7 +81,7 @@ internal class NotesStore(private val storage: NotesStorage) {
     }
 
     fun deleteAllNotebooks() {
-        save(emptyList())
+        persist(emptyList(), null)
     }
 
     private fun updateNote(notebookId: String, noteId: String, edit: (Note) -> Note) {
@@ -74,18 +94,24 @@ internal class NotesStore(private val storage: NotesStorage) {
         save(notebooks.map { if (it.id == notebookId) it.copy(notes = update(it)) else it })
     }
 
-    private fun load(): List<Notebook> {
-        val contents = storage.read() ?: return emptyList()
+    private fun load(): Library {
+        val contents = storage.read() ?: return Library(emptyList(), null)
         return try {
-            Json.decodeFromString(contents)
+            if (contents.trimStart().startsWith("[")) Library(Json.decodeFromString(contents), null)
+            else Json.decodeFromString<Library>(contents)
         } catch (error: SerializationException) {
             throw NotesStorageException("Unable to read notebook data", error)
         }
     }
 
     private fun save(updated: List<Notebook>) {
-        if (updated == notebooks) return
-        storage.write(Json.encodeToString(updated))
-        notebooks = updated
+        persist(updated, connection)
+    }
+
+    internal fun persist(books: List<Notebook>, sync: Connection?) {
+        val next = Library(books, sync)
+        if (next == library) return
+        storage.write(if (sync == null) Json.encodeToString(books) else Json.encodeToString(next))
+        library = next
     }
 }

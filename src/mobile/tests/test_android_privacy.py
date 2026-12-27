@@ -34,6 +34,16 @@ class PrivacyTest(unittest.TestCase):
         self.tap("About & privacy", "content-desc")
         self.find("About SimNotes")
 
+    def test_sync_is_opt_in_and_invalid_settings_keep_local_notes(self):
+        self.tap("Settings", "content-desc")
+        self.find("Server settings")
+        self.tap("Enable sync")
+        self.tap("Connect")
+        self.find("Enter a valid server URL.")
+        self.shell("input", "keyevent", "4")
+        self.find("Quick notes")
+        self.assertEqual(self.saved_data(), self.saved)
+
     def reveal(self, text):
         for _ in range(5):
             if any(node.get("text") == text for node in self.tree().iter("node")):

@@ -19,7 +19,7 @@ Explore the [mobile wireframes](docs/wireframes) for the note-taking, editing, s
 
 The Go API is the active backend. It stores checklists and their notes in SQLite and keeps them across restarts. The Python prototype is archived under [archive/api](archive/api).
 
-The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Sync with the Go API and deployment are planned.
+The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Android also supports optional [self-hosted sync](src/mobile/README.md#android-sync).
 
 ## Mobile
 
@@ -34,13 +34,13 @@ cd src/api
 go run ./cmd/api
 ```
 
-The development server listens on `http://localhost:8000`. Run `curl http://localhost:8000/` (or `curl.exe` in Windows PowerShell) to check that it returns HTTP 200 with `{"status":"ok"}`.
+The server listens on port `8167` on all network interfaces by default. Run `curl http://localhost:8167/` (or `curl.exe` in Windows PowerShell) to check that it returns HTTP 200 with `{"status":"ok"}`. To reach it from another device on the same network, use the computer's LAN address, such as `http://10.98.52.72:8167/`. You can restrict it to the local computer with `-listen localhost:8167`. Binding all interfaces makes the API reachable on every network connected to the computer, so use it only on trusted networks. API authentication is disabled unless `SIMNOTES_API_KEY` is set.
 
 The server opens `../db/sim_notes.db` relative to its working directory. When launched from `src/api`, it creates or opens `src/db/sim_notes.db` at startup. A new database starts empty. For a compiled server, pass `-db-path` with an absolute filename and reuse it across launches.
 
 On Unix, the server restricts the default database directory and creates new database directories with mode `0700` to protect the database and SQLite journal files. An existing custom database directory must already be accessible only to its owner. On Windows, use a directory whose access permissions are restricted to the service account.
 
-Run `go run ./cmd/api -env dev` to enable [Swagger UI](http://localhost:8000/docs). The compiled binary also accepts `-env dev`.
+Run `go run ./cmd/api -env dev` to enable [Swagger UI](http://localhost:8167/docs). The compiled binary also accepts `-env dev`.
 
 To enable API authentication, set `SIMNOTES_API_KEY` in the server process environment before starting it. Send the raw key in the `Authorization` header for every API operation, including the health check. An unset or empty variable leaves API authentication disabled. In dev mode, open Swagger UI without a key and use **Authorize** to enter the key for API requests.
 
@@ -63,6 +63,8 @@ Request completion records include a server-generated request ID, HTTP method, r
 | Method | Path | Action |
 | --- | --- | --- |
 | GET | / | Health Check |
+| GET | /sync | Read the library, server ID and revision |
+| POST | /sync | Apply a complete library at a matching revision and return the current snapshot |
 | GET | /checklists | List checklists with their notes |
 | POST | /checklists | Create a checklist |
 | GET | /checklists/{checklist_id} | Read a checklist |

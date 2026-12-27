@@ -21,12 +21,13 @@ func main() {
 	logFile := flag.String("log-file", "logs/simnotes.log", "Path to the append-only JSON log file")
 	logLevel := flag.String("log-level", "info", "Minimum log level (trace, debug, info, warn, error)")
 	dbPath := flag.String("db-path", "", "Path to the SQLite database file (default ../db/sim_notes.db)")
+	listenAddress := flag.String("listen", ":8167", "HTTP listen address (default listens on all network interfaces)")
 	flag.Parse()
 
-	os.Exit(run(*environment, *logFile, *logLevel, *dbPath, os.Getenv("SIMNOTES_API_KEY")))
+	os.Exit(run(*environment, *logFile, *logLevel, *dbPath, *listenAddress, os.Getenv("SIMNOTES_API_KEY")))
 }
 
-func run(environment, logPath, logLevel, dbPath, apiKey string) int {
+func run(environment, logPath, logLevel, dbPath, listenAddress, apiKey string) int {
 	// Logging
 	logger, logFile, err := openLogger(os.Stderr, logPath, logLevel)
 	if err != nil {
@@ -48,10 +49,9 @@ func run(environment, logPath, logLevel, dbPath, apiKey string) int {
 	registerRoutes(r, environment, apiKey)
 
 	// Execution
-	const address = "localhost:8000"
-	serverLog := logger.WithField("address", address)
+	serverLog := logger.WithField("address", listenAddress)
 	serverLog.WithField("protected", apiKey != "").WithField("environment", environment).Info("starting API server")
-	if err := http.ListenAndServe(address, r); err != nil {
+	if err := http.ListenAndServe(listenAddress, r); err != nil {
 		serverLog.WithError(err).Error("API server stopped")
 		return 1
 	}

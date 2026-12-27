@@ -109,6 +109,10 @@ func openSqliteDB(logger *logrus.Logger, uri string) (*sqliteDB, error) {
 		return nil, fmt.Errorf("migrate database: %w", err)
 	}
 
+	if err := db.Transaction(initSync); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("initialize sync: %w", err)
+	}
 	return &sqliteDB{data: db}, nil
 }
 

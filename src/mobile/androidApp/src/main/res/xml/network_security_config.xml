@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- User-selected LAN addresses are dynamic. syncUrl enforces the local IP allowlist. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

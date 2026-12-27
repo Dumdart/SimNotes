@@ -26,7 +26,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,15 +43,34 @@ import kotlinx.coroutines.launch
 import simnotes.shared.generated.resources.Res
 import simnotes.shared.generated.resources.ic_back
 import simnotes.shared.generated.resources.ic_info
+import simnotes.shared.generated.resources.ic_more
 import simnotes.shared.generated.resources.simnotes_logo
 
 @Composable
 fun App() {
     val store = rememberNotesStore().getOrNull()
+    NotebookApp(store, store?.let { rememberServerMenu(it) })
+}
+
+@Composable
+internal expect fun rememberServerMenu(store: NotesStore): ServerMenu?
+
+internal interface ServerMenu {
+    @Composable fun Settings(onBack: () -> Unit)
+    @Composable fun Status(onSettings: () -> Unit)
+}
+
+@Composable
+internal fun NotebookApp(store: NotesStore?, menu: ServerMenu?) {
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    // Keep drafts across settings visits, but never restore them into a different server's library.
+    val notebookState = key(store?.connection?.baseline?.serverId) { rememberSaveableStateHolder() }
     SimNotesTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            if (showAbout) {
+            if (showSettings && menu != null) {
+                menu.Settings { showSettings = false }
+            } else if (showAbout) {
                 AboutScreen(store, onBack = { showAbout = false })
             } else if (store == null) {
                 Column(Modifier.safeDrawingPadding()) {
@@ -57,21 +78,44 @@ fun App() {
                     Text("Unable to open your notebooks.", Modifier.padding(24.dp))
                 }
             } else {
-                NotebooksApp(store, onAbout = { showAbout = true })
+                notebookState.SaveableStateProvider("notebooks") {
+                    NotebooksApp(store, menu, onSettings = { showSettings = true }, onAbout = { showAbout = true })
+                }
             }
         }
     }
 }
 
+// A sync can remove the note or its entire notebook while the sheet owns a draft.
+private data class EditSession(val notebookId: String, val notebookName: String, val note: Note)
+
+private val editSessionSaver = listSaver<EditSession?, String>(
+    save = { session ->
+        if (session == null) emptyList()
+        else listOf(session.notebookId, session.notebookName, session.note.id, session.note.text)
+    },
+    restore = { (id, name, noteId, text) -> EditSession(id, name, Note(noteId, text)) },
+)
+
 @Composable
-private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
+private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () -> Unit, onAbout: () -> Unit) {
+    var editing by rememberSaveable(stateSaver = editSessionSaver) { mutableStateOf<EditSession?>(null) }
     var notebookId by rememberSaveable { mutableStateOf<String?>(null) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var draftNotebookName by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val notebook = store.notebooks.firstOrNull { it.id == notebookId }
+    val recoveryName = draftNotebookName?.takeIf { notebook == null }
+    val onGrid = notebook == null && recoveryName == null
+
+    fun clearDraft() {
+        draft = ""
+        draftNotebookName = null
+    }
 
     fun save(change: () -> Unit): Boolean = try {
         change()
@@ -81,9 +125,24 @@ private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
         false
     }
 
+    fun saveNewNote(): Boolean {
+        val id = notebookId ?: return false
+        val name = notebook?.name ?: recoveryName ?: return false
+        return save {
+            notebookId = store.saveDraft(id, name, null, draft)
+            showDone = false
+            clearDraft()
+        }
+    }
+
     fun goBack() {
         focus.clearFocus()
-        if (showDone) showDone = false else notebookId = null
+        if (showDone) {
+            showDone = false
+        } else {
+            clearDraft()
+            notebookId = null
+        }
     }
 
     NavigationBackHandler(
@@ -101,9 +160,30 @@ private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
                     else -> "Notebooks"
                 },
                 onBack = ::goBack,
-                onAbout = if (notebook == null) onAbout else null,
+                onAbout = if (onGrid) onAbout else null,
+                onSettings = if (onGrid && menu != null) onSettings else null,
             )
-            if (notebook == null) {
+            if (recoveryName == null) menu?.Status(onSettings)
+            if (recoveryName != null) {
+                Text(
+                    "This notebook was deleted. Save your draft in a new notebook named “$recoveryName”?",
+                    Modifier.padding(24.dp),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                NoteComposer(
+                    composing = true,
+                    text = draft,
+                    onOpen = {},
+                    onChange = { draft = it },
+                    onSave = { saveNewNote() },
+                    onCancel = {
+                        notebookId = null
+                        showDone = false
+                        clearDraft()
+                    },
+                )
+            } else if (notebook == null) {
                 NotebookGrid(
                     notebooks = store.notebooks,
                     openNotebook = { notebookId = it },
@@ -115,6 +195,13 @@ private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
                         notebook = notebook,
                         store = store,
                         showDone = showDone,
+                        draft = draft,
+                        onDraftChange = { text ->
+                            draft = text
+                            draftNotebookName = notebook.name.takeIf { text.isNotBlank() }
+                        },
+                        saveNewNote = ::saveNewNote,
+                        editNote = { editing = EditSession(notebook.id, notebook.name, it) },
                         openDone = {
                             focus.clearFocus()
                             showDone = true
@@ -125,6 +212,25 @@ private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+
+    editing?.let { session ->
+        fun finishEdit(change: () -> Unit): Boolean {
+            val saved = save(change)
+            if (saved) editing = null
+            return saved
+        }
+
+        EditNoteDialog(
+            note = session.note,
+            onDismiss = { editing = null },
+            onSave = { text ->
+                finishEdit {
+                    notebookId = store.saveDraft(session.notebookId, session.notebookName, session.note.id, text)
+                }
+            },
+            onDelete = { finishEdit { store.deleteNote(session.notebookId, session.note.id) } },
+        )
     }
 
     if (creating) {
@@ -144,6 +250,7 @@ internal fun AppBar(
     backLabel: String? = null,
     onBack: () -> Unit = {},
     onAbout: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
 ) {
     Column {
         Row(
@@ -173,6 +280,11 @@ internal fun AppBar(
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onAbout) {
                     NoteIcon(Res.drawable.ic_info, description = "About & privacy")
+                }
+                if (onSettings != null) {
+                    IconButton(onClick = onSettings) {
+                        NoteIcon(Res.drawable.ic_more, description = "Settings")
+                    }
                 }
             }
         }
