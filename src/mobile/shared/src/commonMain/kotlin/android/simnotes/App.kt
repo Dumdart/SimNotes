@@ -26,6 +26,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,8 +81,20 @@ internal fun NotebookApp(store: NotesStore?, menu: ServerMenu?) {
     }
 }
 
+// A sync can remove the note or its entire notebook while the sheet owns a draft.
+private data class EditSession(val notebookId: String, val notebookName: String, val note: Note)
+
+private val editSessionSaver = listSaver<EditSession?, String>(
+    save = { session ->
+        if (session == null) emptyList()
+        else listOf(session.notebookId, session.notebookName, session.note.id, session.note.text)
+    },
+    restore = { (id, name, noteId, text) -> EditSession(id, name, Note(noteId, text)) },
+)
+
 @Composable
 private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () -> Unit, onAbout: () -> Unit) {
+    var editing by rememberSaveable(stateSaver = editSessionSaver) { mutableStateOf<EditSession?>(null) }
     var notebookId by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -134,6 +147,7 @@ private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () ->
                         notebook = notebook,
                         store = store,
                         showDone = showDone,
+                        editNote = { editing = EditSession(notebook.id, notebook.name, it) },
                         openDone = {
                             focus.clearFocus()
                             showDone = true
@@ -144,6 +158,25 @@ private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () ->
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+
+    editing?.let { session ->
+        fun finishEdit(change: () -> Unit): Boolean {
+            val saved = save(change)
+            if (saved) editing = null
+            return saved
+        }
+
+        EditNoteDialog(
+            note = session.note,
+            onDismiss = { editing = null },
+            onSave = { text ->
+                finishEdit {
+                    notebookId = store.saveDraft(session.notebookId, session.notebookName, session.note.id, text)
+                }
+            },
+            onDelete = { finishEdit { store.deleteNote(session.notebookId, session.note.id) } },
+        )
     }
 
     if (creating) {

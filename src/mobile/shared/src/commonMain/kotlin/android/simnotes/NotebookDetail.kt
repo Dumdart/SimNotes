@@ -38,7 +38,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,12 +71,12 @@ internal fun NotebookDetail(
     notebook: Notebook,
     store: NotesStore,
     showDone: Boolean,
+    editNote: (Note) -> Unit,
     openDone: () -> Unit,
     save: (() -> Unit) -> Boolean,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     var composing by rememberSaveable { mutableStateOf(false) }
-    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val popping = remember { mutableStateMapOf<String, Animatable<Float, AnimationVector1D>>() }
     val notes = notebook.notes.filter { !it.isDone || it.id in popping }
     val activeScroll = rememberLazyListState()
@@ -131,7 +130,7 @@ internal fun NotebookDetail(
                     ActiveNoteRow(
                         note = note,
                         pop = popping[note.id],
-                        onEdit = { editingId = note.id },
+                        onEdit = { editNote(note) },
                         onDone = { complete(note) },
                     )
                 }
@@ -152,23 +151,6 @@ internal fun NotebookDetail(
                     }
                 },
             )
-        }
-
-        notebook.activeNotes.firstOrNull { it.id == editingId }?.let { note ->
-            key(note.id) {
-                fun finishEdit(change: () -> Unit): Boolean {
-                    val saved = save(change)
-                    if (saved) editingId = null
-                    return saved
-                }
-
-                EditNoteDialog(
-                    note = note,
-                    onDismiss = { editingId = null },
-                    onSave = { text -> finishEdit { store.editNote(notebook.id, note.id, text) } },
-                    onDelete = { finishEdit { store.deleteNote(notebook.id, note.id) } },
-                )
-            }
         }
     }
 }

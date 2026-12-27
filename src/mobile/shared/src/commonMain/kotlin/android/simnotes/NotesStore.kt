@@ -54,6 +54,24 @@ internal class NotesStore(private val storage: NotesStorage) {
         updateNote(notebookId, noteId) { it.copy(text = text) }
     }
 
+    fun saveDraft(notebookId: String, notebookName: String, noteId: String, text: String): String {
+        require(text.isNotBlank())
+        val notebook = notebooks.firstOrNull { it.id == notebookId }
+        if (notebook == null) {
+            // Recover only the edited note and write both new IDs atomically.
+            val note = Note(Uuid.random().toString(), text)
+            val recovered = Notebook(Uuid.random().toString(), notebookName, listOf(note))
+            save(notebooks + recovered)
+            return recovered.id
+        }
+        if (notebook.notes.any { it.id == noteId }) {
+            editNote(notebookId, noteId, text)
+        } else {
+            addNote(notebookId, text)
+        }
+        return notebookId
+    }
+
     fun setDone(notebookId: String, noteId: String, isDone: Boolean) {
         updateNote(notebookId, noteId) { it.copy(isDone = isDone) }
     }
