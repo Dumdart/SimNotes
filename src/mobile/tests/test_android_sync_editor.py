@@ -1,4 +1,4 @@
-"""Refresh a live edit sheet against a loopback server on an isolated emulator."""
+"""Refresh live note drafts against a loopback server on an isolated emulator."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -65,6 +65,8 @@ class SyncEditorTest(unittest.TestCase):
                  contents=b'<map><string name="fixture"></string></map>')
         self.shell("am", "start", "-W", "-n", "android.simnotes/.MainActivity")
         self.tap("Shopping")
+
+    def edit_existing_note(self):
         self.tap("Edit note", "content-desc")
         self.find("Save")
         self.shell("input", "keyevent", "KEYCODE_MOVE_END")
@@ -81,10 +83,11 @@ class SyncEditorTest(unittest.TestCase):
             time.sleep(0.3)
         else:
             self.fail("Remote refresh did not reach the device")
-        self.find("Milkshake")
 
     def refresh_and_save(self, books):
+        self.edit_existing_note()
         self.refresh(books)
+        self.find("Milkshake")
         self.tap("Save")
         self.assertTrue(self.server.uploaded.wait(10))
         book, = self.server.snapshot["notebooks"]
@@ -104,7 +107,9 @@ class SyncEditorTest(unittest.TestCase):
         self.assertNotEqual(note["id"], "m")
 
     def test_cancel_keeps_remote_deletion(self):
+        self.edit_existing_note()
         self.refresh([dict(self.book, notes=[])])
+        self.find("Milkshake")
         self.tap("Cancel")
         self.find("Write a note")
         saved = self.adb("exec-out", "run-as", "android.simnotes", "cat", "files/notebooks.json")
@@ -117,3 +122,34 @@ class SyncEditorTest(unittest.TestCase):
         self.assertEqual(book["name"], "Shopping")
         self.assertNotEqual(book["id"], "shop")
         self.assertNotEqual(note["id"], "m")
+
+    def start_new_note(self):
+        self.tap("Write a note")
+        self.find("New note")
+        self.shell("input", "text", "Apples")
+        self.find("Apples")
+
+    def test_new_note_survives_remote_notebook_deletion(self):
+        self.start_new_note()
+        self.refresh([])
+        self.find("Apples")
+        self.assertFalse(self.server.uploaded.is_set())
+        self.tap("Save note")
+        self.assertTrue(self.server.uploaded.wait(10))
+        book, = self.server.snapshot["notebooks"]
+        note, = book["notes"]
+        self.assertEqual(book["name"], "Shopping")
+        self.assertNotEqual(book["id"], "shop")
+        self.assertEqual(note["text"], "Apples")
+        self.assertFalse(note["isDone"])
+        self.find("Write a note")
+
+    def test_new_note_collapsed_draft_can_be_discarded_after_deletion(self):
+        self.start_new_note()
+        self.tap("Shopping")
+        self.find("Write a note")
+        self.refresh([])
+        self.find("Apples")
+        self.tap("Cancel")
+        self.find("No notebooks yet")
+        self.assertFalse(self.server.uploaded.is_set())

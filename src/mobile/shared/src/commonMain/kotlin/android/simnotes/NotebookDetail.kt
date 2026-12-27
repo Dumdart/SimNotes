@@ -71,11 +71,13 @@ internal fun NotebookDetail(
     notebook: Notebook,
     store: NotesStore,
     showDone: Boolean,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    saveNewNote: () -> Boolean,
     editNote: (Note) -> Unit,
     openDone: () -> Unit,
     save: (() -> Unit) -> Boolean,
 ) {
-    var draft by rememberSaveable { mutableStateOf("") }
     var composing by rememberSaveable { mutableStateOf(false) }
     val popping = remember { mutableStateMapOf<String, Animatable<Float, AnimationVector1D>>() }
     val notes = notebook.notes.filter { !it.isDone || it.id in popping }
@@ -140,12 +142,11 @@ internal fun NotebookDetail(
                 composing = composing,
                 text = draft,
                 onOpen = { composing = true },
-                onChange = { draft = it },
+                onChange = onDraftChange,
                 onCancel = ::dismissComposer,
                 onSave = {
-                    if (draft.isNotBlank() && save { store.addNote(notebook.id, draft) }) {
+                    if (draft.isNotBlank() && saveNewNote()) {
                         focus.clearFocus()
-                        draft = ""
                         composing = false
                         activeScroll.requestScrollToItem(notes.size + 1)
                     }
@@ -234,7 +235,7 @@ private fun ActiveNoteRow(
 }
 
 @Composable
-private fun NoteComposer(
+internal fun NoteComposer(
     modifier: Modifier = Modifier,
     composing: Boolean,
     text: String,

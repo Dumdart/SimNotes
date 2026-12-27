@@ -96,12 +96,21 @@ private val editSessionSaver = listSaver<EditSession?, String>(
 private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () -> Unit, onAbout: () -> Unit) {
     var editing by rememberSaveable(stateSaver = editSessionSaver) { mutableStateOf<EditSession?>(null) }
     var notebookId by rememberSaveable { mutableStateOf<String?>(null) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var draftNotebookName by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val notebook = store.notebooks.firstOrNull { it.id == notebookId }
+    val recoveryName = draftNotebookName?.takeIf { notebook == null }
+    val onGrid = notebook == null && recoveryName == null
+
+    fun clearDraft() {
+        draft = ""
+        draftNotebookName = null
+    }
 
     fun save(change: () -> Unit): Boolean = try {
         change()
@@ -111,9 +120,24 @@ private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () ->
         false
     }
 
+    fun saveNewNote(): Boolean {
+        val id = notebookId ?: return false
+        val name = notebook?.name ?: recoveryName ?: return false
+        return save {
+            notebookId = store.saveDraft(id, name, null, draft)
+            showDone = false
+            clearDraft()
+        }
+    }
+
     fun goBack() {
         focus.clearFocus()
-        if (showDone) showDone = false else notebookId = null
+        if (showDone) {
+            showDone = false
+        } else {
+            clearDraft()
+            notebookId = null
+        }
     }
 
     NavigationBackHandler(
@@ -131,11 +155,30 @@ private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () ->
                     else -> "Notebooks"
                 },
                 onBack = ::goBack,
-                onAbout = if (notebook == null) onAbout else null,
-                onSettings = if (notebook == null && menu != null) onSettings else null,
+                onAbout = if (onGrid) onAbout else null,
+                onSettings = if (onGrid && menu != null) onSettings else null,
             )
-            menu?.Status(onSettings)
-            if (notebook == null) {
+            if (recoveryName == null) menu?.Status(onSettings)
+            if (recoveryName != null) {
+                Text(
+                    "This notebook was deleted. Save your draft in a new notebook named “$recoveryName”?",
+                    Modifier.padding(24.dp),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                NoteComposer(
+                    composing = true,
+                    text = draft,
+                    onOpen = {},
+                    onChange = { draft = it },
+                    onSave = { saveNewNote() },
+                    onCancel = {
+                        notebookId = null
+                        showDone = false
+                        clearDraft()
+                    },
+                )
+            } else if (notebook == null) {
                 NotebookGrid(
                     notebooks = store.notebooks,
                     openNotebook = { notebookId = it },
@@ -147,6 +190,12 @@ private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () ->
                         notebook = notebook,
                         store = store,
                         showDone = showDone,
+                        draft = draft,
+                        onDraftChange = { text ->
+                            draft = text
+                            draftNotebookName = notebook.name.takeIf { text.isNotBlank() }
+                        },
+                        saveNewNote = ::saveNewNote,
                         editNote = { editing = EditSession(notebook.id, notebook.name, it) },
                         openDone = {
                             focus.clearFocus()
