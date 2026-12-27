@@ -49,6 +49,29 @@ class SyncTest {
     }
 
     @Test
+    fun restoredBackupCanUploadAfterOriginalInstallationAdvanced() = runBlocking {
+        val disk = TestDisk()
+        val original = NotesStore(disk)
+        val server = FakeServer("one", books(milk))
+        original.connect("url", server)
+        original.addNote("shop", "Bread")
+        original.sync(server)
+        val backup = TestDisk().apply { write(requireNotNull(disk.read())) }
+        original.setDone("shop", "m", true)
+        original.sync(server)
+
+        val restored = NotesStore(backup)
+        restored.editNote("shop", "m", "Tea")
+        restored.connect("url", server)
+        assertEquals(milk.copy(text = "Tea", isDone = true), server.data.notebooks.single().notes.first())
+        val reopened = NotesStore(backup)
+        reopened.addNote("shop", "Apples")
+        reopened.sync(server)
+        assertEquals(listOf("Tea", "Bread", "Apples"), server.data.notebooks.single().notes.map(Note::text))
+        assertEquals(server.data.notebooks, NotesStore(backup).notebooks)
+    }
+
+    @Test
     fun switchRequiresOldServerToSaveBeforeReplacingLocalData() = runBlocking {
         val disk = TestDisk()
         val store = NotesStore(disk)
@@ -77,7 +100,7 @@ class SyncTest {
         store.editNote("shop", "m", "Tea")
         server.onSubmit = {
             server.onSubmit = {}
-            server.data = server.data.copy(notebooks = books(milk.copy(isDone = true)))
+            server.data = server.data.copy(revision = 1, notebooks = books(milk.copy(isDone = true)))
             throw SyncConflict()
         }
         store.sync(server)
@@ -126,6 +149,7 @@ class SyncTest {
         var dropResponse = false
         var onSubmit: () -> Unit = {}
         val requests = mutableListOf<Submission>()
+        private val accepted = mutableMapOf<String, Submission>()
         override suspend fun read(): Snapshot {
             check(!offline)
             return data
@@ -134,7 +158,12 @@ class SyncTest {
             check(!offline)
             requests.add(request)
             onSubmit()
-            if (request.sequence > data.revision) {
+            val last = accepted[request.clientId]
+            if (request != last) {
+                if (request.sequence != (last?.sequence ?: 0L) + 1 || request.revision != data.revision) {
+                    throw SyncConflict()
+                }
+                accepted[request.clientId] = request
                 data = data.copy(revision = data.revision + 1, notebooks = request.notebooks)
             }
             if (dropResponse) {

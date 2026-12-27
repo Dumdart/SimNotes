@@ -69,10 +69,11 @@ internal suspend fun NotesStore.connect(
 // Own one submission at a time. A timeout leaves the exact request on disk;
 // an edit while waiting is rebased onto the acknowledgement before the next send.
 internal suspend fun NotesStore.sync(server: SyncServer, initial: Snapshot? = null) {
-    repeat(5) { attempt ->
+    var fetched = initial
+    repeat(5) {
         var current = requireNotNull(connection)
         if (current.pending == null) {
-            val remote = if (attempt == 0 && initial != null) initial else server.read()
+            val remote = fetched ?: server.read()
             check(connection === current && remote.serverId == current.baseline.serverId)
             val merged = mergeBooks(current.baseline.notebooks, notebooks, remote.notebooks)
             current = current.copy(baseline = remote)
@@ -84,12 +85,22 @@ internal suspend fun NotesStore.sync(server: SyncServer, initial: Snapshot? = nu
             current = current.copy(pending = request)
             persist(merged, current)
         }
+        fetched = null
         val request = requireNotNull(current.pending)
         val reply = try {
             server.submit(request)
         } catch (_: SyncConflict) {
-            check(connection === current)
-            persist(notebooks, current.copy(pending = null))
+            val latest = server.read()
+            check(connection === current && latest.serverId == request.serverId)
+            // With a matching revision, the server rejected the client sequence.
+            // A restored backup can share its ID with a more recent installation.
+            val retry = if (latest.revision == request.revision) {
+                current.copy(clientId = Uuid.random().toString(), sequence = 0, pending = null)
+            } else {
+                current.copy(pending = null)
+            }
+            persist(notebooks, retry)
+            fetched = latest
             return@repeat
         }
         check(connection === current && reply.serverId == request.serverId)
