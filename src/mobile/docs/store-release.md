@@ -1,8 +1,6 @@
 # SimNotes store release
 
-Prepared 30 November 2026 for the offline mobile app. This is a submission
-workbook, not a guarantee of store approval. The separate prototype API is not
-connected to this app. Do not describe this release as syncing or self-hosted.
+Android supports optional sync with a user-configured server. iOS stores notes locally.
 
 ## Items that still block submission
 
@@ -66,14 +64,14 @@ public pages before distributing any change in data practices.
 | Question | Answer and evidence |
 | --- | --- |
 | App Store data collection | Data Not Collected for the app's current behavior; no notes or identifiers are sent to the developer. Verify the final binary and any later SDK changes. |
-| Google Play collection/sharing | No user data collected off-device or shared by the app. Complete the Data safety form even with this answer. |
+| Google Play collection/sharing | Review Data safety answers for optional transfers of notes, notebook names and sync identifiers to a user-selected server. |
 | Tracking / ads / advertising ID | None. No tracking permission or advertising SDK. |
-| Account or sign-in | None. Reviewers can use every feature immediately; account deletion is not applicable. |
+| Account or sign-in | None. Sync may require the server operator's API key. |
 | Local content | Notebook names, note text, random note/notebook IDs, order, and Done status in app-private `notebooks.json`. |
-| Retention and deletion | User controls retention. Individual deletion and confirmed Delete all notes remove saved content; tests reopen the file to verify deletion. Done only hides notes. Existing OS backups are separate. |
+| Retention and deletion | Individual deletions sync. Delete all notes clears the device and disconnects sync. Server operators control server backups. Done only hides notes. Existing OS backups are separate. |
 | Backups | OS backup/transfer may include the notebook file. Android rules restrict the backup to that file. iOS Application Support remains eligible for system backup. |
-| Encryption | OS protection only; no separate app encryption and no app network transfer. Do not claim end-to-end encryption or forensic secure erasure. |
-| Permissions | No Internet or personal-data permissions. The merged Android manifest has only AndroidX's app-private signature permission for internal receiver protection. No contacts, camera, microphone, photos, location, notifications, or advertising ID access. |
+| Encryption | OS protection for stored files. Android sync supports HTTPS and optional unencrypted local HTTP without credentials. Do not claim end-to-end encryption or forensic secure erasure. |
+| Permissions | Android requests Internet and local network access for sync. No contacts, camera, microphone, photos, location, notifications, or advertising ID access. |
 | Support | User-initiated browser link to public GitHub issues. No note content is attached automatically. GitHub processes submissions separately. |
 | Payments | No in-app purchase or subscription code in this version. |
 

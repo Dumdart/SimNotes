@@ -7,6 +7,8 @@ import (
 
 func Routes(r chi.Router) {
 	r.Get("/", handlers.PingRoute)
+	r.Get("/sync", handlers.SyncRoute)
+	r.Post("/sync", handlers.SyncRoute)
 
 	r.Get("/notes", handlers.GetNotesRoute)
 	r.Get("/checklists", handlers.GetCheckListsRoute)

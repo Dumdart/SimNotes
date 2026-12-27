@@ -19,7 +19,7 @@ Explore the [mobile wireframes](docs/wireframes) for the note-taking, editing, s
 
 The Go API is the active backend. It stores checklists and their notes in SQLite and keeps them across restarts. The Python prototype is archived under [archive/api](archive/api).
 
-The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Sync with the Go API and deployment are planned.
+The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Android also supports optional [self-hosted sync](src/mobile/README.md#android-sync).
 
 ## Mobile
 
@@ -63,6 +63,8 @@ Request completion records include a server-generated request ID, HTTP method, r
 | Method | Path | Action |
 | --- | --- | --- |
 | GET | / | Health Check |
+| GET | /sync | Read the library, server ID and revision |
+| POST | /sync | Apply a complete library at a matching revision and return the current snapshot |
 | GET | /checklists | List checklists with their notes |
 | POST | /checklists | Create a checklist |
 | GET | /checklists/{checklist_id} | Read a checklist |

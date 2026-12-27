@@ -59,7 +59,7 @@ internal fun AboutScreen(store: NotesStore?, onBack: () -> Unit) {
             ) {
                 Text("About SimNotes", style = MaterialTheme.typography.headlineLarge)
                 Text("A quiet place for your notes.")
-                Text("Your notebooks are saved on this device. SimNotes has no account, ads, analytics, or sync service. Your device's backup settings may include your notes.")
+                Text("Your notebooks are saved on this device. Android can also sync with a server you choose. Your device's backups may include your notes.")
                 for ((title, file) in listOf(
                     "Privacy policy" to "privacy_policy.txt",
                     "Terms of use" to "terms_of_use.txt",
@@ -96,7 +96,7 @@ internal fun AboutScreen(store: NotesStore?, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete all notes?") },
-            text = { Text("Every notebook and note on this device will be deleted, including Done notes. This cannot be undone. Device backups are not deleted.") },
+            text = { Text("Delete every notebook on this device, including Done notes and pending changes? This disconnects sync. Server copies and device backups are kept.") },
             confirmButton = {
                 TextButton(onClick = {
                     try {

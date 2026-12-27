@@ -17,7 +17,48 @@ tags:
   - name: Health
   - name: Checklists
   - name: Notes
+  - name: Sync
 paths:
+  /sync:
+    get:
+      tags: [Sync]
+      operationId: readSnapshot
+      summary: Read all notebooks and their revision
+      responses:
+        "200":
+          $ref: '#/components/responses/Snapshot'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Sync]
+      operationId: submitSnapshot
+      summary: Atomically reconcile the complete notebook library
+      description: >-
+        Submit the serverId and revision from GET /sync. Omitted records are
+        deleted. Start sequence at 1 per client and increment after each success.
+        Replay the identical most recent submission after a lost response to
+        receive the current snapshot without reapplying the changes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Snapshot'
+                - type: object
+                  required: [clientId, sequence]
+                  properties:
+                    clientId: {type: string, minLength: 1, maxLength: 128}
+                    sequence: {type: integer, format: int64, minimum: 1}
+      responses:
+        "200":
+          $ref: '#/components/responses/Snapshot'
+        "400":
+          description: Invalid snapshot, duplicate ID or missing field
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "409":
+          description: Wrong server, stale revision or unexpected client sequence
   /:
     get:
       tags: [Health]
@@ -283,6 +324,12 @@ components:
         type: integer
         format: int64
   responses:
+    Snapshot:
+      description: Current library in creation order, including completed notes
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Snapshot'
     Unauthorized:
       description: Authentication is enabled and the API key is missing, empty, or invalid.
       content:
@@ -362,6 +409,29 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    Snapshot:
+      type: object
+      required: [serverId, revision, notebooks]
+      properties:
+        serverId: {type: string, description: Persistent SQLite database identity}
+        revision: {type: integer, format: int64, minimum: 1}
+        notebooks:
+          type: array
+          items:
+            type: object
+            required: [id, name, notes]
+            properties:
+              id: {type: string, minLength: 1, maxLength: 128}
+              name: {type: string, minLength: 1}
+              notes:
+                type: array
+                items:
+                  type: object
+                  required: [id, text, isDone]
+                  properties:
+                    id: {type: string, minLength: 1, maxLength: 128}
+                    text: {type: string, minLength: 1}
+                    isDone: {type: boolean}
     Checklist:
       type: object
       required: [id, name, created_at, notes]

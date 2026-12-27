@@ -1,17 +1,21 @@
 SimNotes Privacy Policy
 
-Effective date: 30 November 2026
+Effective date: 27 December 2026
 Developer: Paul Thumfart
 
-This policy covers the offline SimNotes Android and iOS mobile app. It does not cover a separately deployed SimNotes prototype API, a future sync service, or the websites of Apple, Google, or GitHub.
+This policy covers SimNotes on Android and iOS. You can use both apps offline. Android also offers optional sync with a server you choose.
 
-What stays on your device
+Local storage
 
-SimNotes stores notebook names, note text, randomly generated notebook and note IDs, their order, and whether notes are in Done. This information is used only to display, edit, save, complete, and restore your notes. Notes can contain personal information that you choose to write. They are saved in the app's private storage as a notebook file; they are not separately encrypted by SimNotes. Device encryption and access protection depend on your operating system and device settings.
+SimNotes stores notebook names, note text, randomly generated notebook and note IDs, their order, and whether notes are in Done. The app uses this information to manage your notebooks and, if enabled, sync them. Notes can contain personal information that you choose to write. They are saved in the app's private storage as a notebook file; they are not separately encrypted by SimNotes. Device encryption and access protection depend on your operating system and device settings.
 
 Data collection and sharing
 
-This version has no account, network connection to a SimNotes server, sync, advertising, analytics, tracking, or developer-operated crash reporting. SimNotes does not transmit your notes or identifiers to the developer and does not sell or share them with advertisers or data brokers. It does not request access to your contacts, location, photos, camera, microphone, or advertising ID. Apple and Google may separately process store, purchase, diagnostic, and device-backup information under their own policies and your settings.
+Sync is off by default. In Android Server settings, connecting uploads all your notebooks, including Done notes, to the server you enter. The app exchanges notebook contents, IDs, completion state, a random client ID and revision information with that server. Everyone with server access shares its library. The operator can see your network address and controls server storage, logs and backups. Only use a server you trust.
+
+Android stores your server address and sync history including previous and pending notes in the notebook file. The optional API key is kept separately in private app storage excluded from backup. The app sends this key only over HTTPS. Local HTTP transfers are unencrypted. Android may request local network access to reach your server.
+
+SimNotes has no developer account, advertising, analytics, tracking, or developer-operated crash reporting. SimNotes does not transmit your notes or identifiers to the developer and does not sell or share them with advertisers or data brokers. It does not request access to your contacts, location, photos, camera, microphone, or advertising ID. Apple and Google may separately process store, purchase, diagnostic, and device-backup information under their own policies and your settings.
 
 Device backups
 
@@ -19,7 +23,7 @@ Your operating system may include the notebook file in device backups or a trans
 
 Retention and deletion
 
-Your saved notes remain on the device until you delete them, clear the app's storage, or delete the app and its data. Moving a note to Done hides it; it does not delete it. You can delete individual notes from the editor or use Notebooks > About & privacy > Delete all notes to permanently remove all saved notebooks and notes from the current installation. Deletion replaces the app's saved notebook data; it is not a forensic secure erase of storage or existing backups. Offloading an app may retain its data. Restoring an older device backup may restore older notes. The developer has no server copy to recover or delete for you.
+Syncing a single note deletion removes it from the shared library. Pausing sync retains local data and pending edits. Switching servers saves changes to the previous server before replacing the local library. Delete all notes disconnects sync and removes the local library, including pending edits. Ask your server operator about deleting server data and backups. Moving a note to Done hides it; it does not delete it. You can delete individual notes from the editor or use Notebooks > About & privacy > Delete all notes to permanently remove all saved notebooks and notes from the current installation. Deletion replaces the app's saved notebook data; it is not a forensic secure erase of storage or existing backups. Offloading an app may retain its data. Restoring an older device backup may restore older notes. The developer has no server copy to recover or delete for you.
 
 Support and external links
 
@@ -31,4 +35,4 @@ You control the content of your notes and can edit or delete it in the app. Beca
 
 Changes
 
-If the app's data practices change, this policy and the store privacy disclosures must be updated before the changed version is distributed. A future online feature would need its own accurate disclosures. The effective date identifies this version of the policy.
+If the app's data practices change, this policy and the store privacy disclosures must be updated before the changed version is distributed. The effective date identifies this version of the policy.

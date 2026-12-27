@@ -32,8 +32,10 @@ internal class NotesStorageException(message: String, cause: Throwable? = null) 
     Exception(message, cause)
 
 internal class NotesStore(private val storage: NotesStorage) {
-    var notebooks by mutableStateOf(load())
+    private var library by mutableStateOf(load())
         private set
+    val notebooks get() = library.notebooks
+    val connection get() = library.connection
 
     fun createNotebook(name: String): Notebook {
         require(name.isNotBlank())
@@ -61,7 +63,7 @@ internal class NotesStore(private val storage: NotesStorage) {
     }
 
     fun deleteAllNotebooks() {
-        save(emptyList())
+        persist(emptyList(), null)
     }
 
     private fun updateNote(notebookId: String, noteId: String, edit: (Note) -> Note) {
@@ -74,18 +76,24 @@ internal class NotesStore(private val storage: NotesStorage) {
         save(notebooks.map { if (it.id == notebookId) it.copy(notes = update(it)) else it })
     }
 
-    private fun load(): List<Notebook> {
-        val contents = storage.read() ?: return emptyList()
+    private fun load(): Library {
+        val contents = storage.read() ?: return Library(emptyList(), null)
         return try {
-            Json.decodeFromString(contents)
+            if (contents.trimStart().startsWith("[")) Library(Json.decodeFromString(contents), null)
+            else Json.decodeFromString<Library>(contents)
         } catch (error: SerializationException) {
             throw NotesStorageException("Unable to read notebook data", error)
         }
     }
 
     private fun save(updated: List<Notebook>) {
-        if (updated == notebooks) return
-        storage.write(Json.encodeToString(updated))
-        notebooks = updated
+        persist(updated, connection)
+    }
+
+    internal fun persist(books: List<Notebook>, sync: Connection?) {
+        val next = Library(books, sync)
+        if (next == library) return
+        storage.write(if (sync == null) Json.encodeToString(books) else Json.encodeToString(next))
+        library = next
     }
 }

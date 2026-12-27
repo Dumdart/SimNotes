@@ -47,8 +47,11 @@ import simnotes.shared.generated.resources.simnotes_logo
 @Composable
 fun App() {
     val store = rememberNotesStore().getOrNull()
-    NotebookApp(store, null)
+    NotebookApp(store, store?.let { rememberServerMenu(it) })
 }
+
+@Composable
+internal expect fun rememberServerMenu(store: NotesStore): ServerMenu?
 
 internal interface ServerMenu {
     @Composable fun Settings(onBack: () -> Unit)
