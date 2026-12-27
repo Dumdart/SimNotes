@@ -12,6 +12,10 @@ import test_android_composer as composer
 
 class SnapshotHandler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.server.offline.is_set():
+            self.send_error(503)
+            self.server.failed.set()
+            return
         if self.server.snapshot["revision"] == 2:
             self.server.refreshed.set()
         self.respond()
@@ -43,6 +47,8 @@ class SyncEditorTest(unittest.TestCase):
         self.assertEqual(self.shell("getprop", "ro.kernel.qemu"), "1")
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), SnapshotHandler)
         self.server.uploaded = threading.Event()
+        self.server.offline = threading.Event()
+        self.server.failed = threading.Event()
         self.server.refreshed = threading.Event()
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -128,6 +134,22 @@ class SyncEditorTest(unittest.TestCase):
         self.find("New note")
         self.shell("input", "text", "Apples")
         self.find("Apples")
+
+    def test_server_settings_preserve_open_draft_after_sync_failure(self):
+        self.start_new_note()
+        self.server.offline.set()
+        self.assertTrue(self.server.failed.wait(45), "Expected automatic sync to fail")
+        self.tap("Server settings")
+        self.find("Enable sync")
+        self.server.offline.clear()
+        self.shell("input", "keyevent", "KEYCODE_BACK")
+        self.find("Apples")
+        self.assertFalse(self.server.uploaded.is_set())
+        self.tap("Save note")
+        self.assertTrue(self.server.uploaded.wait(10))
+        book, = self.server.snapshot["notebooks"]
+        self.assertEqual(book["id"], "shop")
+        self.assertCountEqual([note["text"] for note in book["notes"]], ["Milk", "Apples"])
 
     def test_new_note_survives_remote_notebook_deletion(self):
         self.start_new_note()

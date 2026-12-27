@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,8 @@ internal interface ServerMenu {
 internal fun NotebookApp(store: NotesStore?, menu: ServerMenu?) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    // Keep drafts across settings visits, but never restore them into a different server's library.
+    val notebookState = key(store?.connection?.baseline?.serverId) { rememberSaveableStateHolder() }
     SimNotesTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (showSettings && menu != null) {
@@ -75,7 +78,9 @@ internal fun NotebookApp(store: NotesStore?, menu: ServerMenu?) {
                     Text("Unable to open your notebooks.", Modifier.padding(24.dp))
                 }
             } else {
-                NotebooksApp(store, menu, onSettings = { showSettings = true }, onAbout = { showAbout = true })
+                notebookState.SaveableStateProvider("notebooks") {
+                    NotebooksApp(store, menu, onSettings = { showSettings = true }, onAbout = { showAbout = true })
+                }
             }
         }
     }
