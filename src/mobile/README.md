@@ -21,7 +21,7 @@ with `python scripts/build_policy_site.py`.
 
 ## Android sync
 
-Open **Notebooks → ⋮ → Server settings**, enable sync, enter your server base URL and optional API key, then choose **Connect**. The first connection combines your local notebooks with those on the server. Everyone using that server shares the same library. Use HTTPS with a trusted certificate. For an emulator with the development server running on the host, use `http://10.0.2.2:8000`. Unencrypted HTTP is restricted to private or loopback IP literals without API keys.
+Open **Notebooks → ⋮ → Server settings**, enable sync, enter your server base URL and optional API key, then choose **Connect**. The first connection combines your local notebooks with those on the server. Everyone using that server shares the same library. Use HTTPS with a trusted certificate. For an emulator with the development server running on the host, use `http://10.0.2.2:8167`. For a phone on the same local network, enter the computer's LAN address, such as `http://10.98.52.72:8167`. Unencrypted HTTP is restricted to private or loopback IP literals without API keys.
 
 Android syncs while the app is open, after edits and every 30 seconds. **Retry sync** resends pending changes. Edits to different fields combine. A pending local change wins if both sides changed the same field. Editing a remotely deleted note preserves a new copy. **View Done** and **Restore** sync too.
 
