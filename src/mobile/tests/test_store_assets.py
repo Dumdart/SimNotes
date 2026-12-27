@@ -44,12 +44,13 @@ class StoreAssetsTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn(expected, policy_site.render_document(f"Support\n\n{text}"))
 
-    def test_android_has_no_requested_permissions_and_only_backs_up_notebooks(self):
+    def test_android_only_requests_network_permissions_and_backs_up_notebooks(self):
         root = MOBILE / "androidApp/src/main"
         manifest = ET.parse(root / "AndroidManifest.xml").getroot()
-        self.assertEqual(manifest.findall("uses-permission"), [])
+        self.assertEqual({p.get(ANDROID + "name") for p in manifest.findall("uses-permission")},
+                         {"android.permission.INTERNET", "android.permission.ACCESS_LOCAL_NETWORK"})
         app = manifest.find("application")
-        self.assertEqual(app.get(ANDROID + "usesCleartextTraffic"), "false")
+        self.assertEqual(app.get(ANDROID + "networkSecurityConfig"), "@xml/network_security_config")
         self.assertEqual(app.get(ANDROID + "fullBackupContent"), "@xml/backup_rules")
         self.assertEqual(app.get(ANDROID + "dataExtractionRules"), "@xml/data_extraction_rules")
         for name, count in [("backup_rules.xml", 1), ("data_extraction_rules.xml", 2)]:
