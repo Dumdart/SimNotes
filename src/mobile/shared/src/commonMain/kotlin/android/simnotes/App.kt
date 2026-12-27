@@ -41,15 +41,29 @@ import kotlinx.coroutines.launch
 import simnotes.shared.generated.resources.Res
 import simnotes.shared.generated.resources.ic_back
 import simnotes.shared.generated.resources.ic_info
+import simnotes.shared.generated.resources.ic_more
 import simnotes.shared.generated.resources.simnotes_logo
 
 @Composable
 fun App() {
     val store = rememberNotesStore().getOrNull()
+    NotebookApp(store, null)
+}
+
+internal interface ServerMenu {
+    @Composable fun Settings(onBack: () -> Unit)
+    @Composable fun Status(onSettings: () -> Unit)
+}
+
+@Composable
+internal fun NotebookApp(store: NotesStore?, menu: ServerMenu?) {
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     SimNotesTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            if (showAbout) {
+            if (showSettings && menu != null) {
+                menu.Settings { showSettings = false }
+            } else if (showAbout) {
                 AboutScreen(store, onBack = { showAbout = false })
             } else if (store == null) {
                 Column(Modifier.safeDrawingPadding()) {
@@ -57,14 +71,14 @@ fun App() {
                     Text("Unable to open your notebooks.", Modifier.padding(24.dp))
                 }
             } else {
-                NotebooksApp(store, onAbout = { showAbout = true })
+                NotebooksApp(store, menu, onSettings = { showSettings = true }, onAbout = { showAbout = true })
             }
         }
     }
 }
 
 @Composable
-private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
+private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () -> Unit, onAbout: () -> Unit) {
     var notebookId by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -102,7 +116,9 @@ private fun NotebooksApp(store: NotesStore, onAbout: () -> Unit) {
                 },
                 onBack = ::goBack,
                 onAbout = if (notebook == null) onAbout else null,
+                onSettings = if (notebook == null && menu != null) onSettings else null,
             )
+            menu?.Status(onSettings)
             if (notebook == null) {
                 NotebookGrid(
                     notebooks = store.notebooks,
@@ -144,6 +160,7 @@ internal fun AppBar(
     backLabel: String? = null,
     onBack: () -> Unit = {},
     onAbout: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
 ) {
     Column {
         Row(
@@ -173,6 +190,11 @@ internal fun AppBar(
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onAbout) {
                     NoteIcon(Res.drawable.ic_info, description = "About & privacy")
+                }
+                if (onSettings != null) {
+                    IconButton(onClick = onSettings) {
+                        NoteIcon(Res.drawable.ic_more, description = "Settings")
+                    }
                 }
             }
         }
