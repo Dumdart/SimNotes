@@ -135,21 +135,38 @@ class SyncEditorTest(unittest.TestCase):
         self.shell("input", "text", "Apples")
         self.find("Apples")
 
-    def test_server_settings_preserve_open_draft_after_sync_failure(self):
+    def test_sync_failure_keeps_draft_editable_without_settings_shortcut(self):
         self.start_new_note()
         self.server.offline.set()
         self.assertTrue(self.server.failed.wait(45), "Expected automatic sync to fail")
-        self.tap("Server settings")
-        self.find("Enable sync")
-        self.server.offline.clear()
-        self.shell("input", "keyevent", "KEYCODE_BACK")
         self.find("Apples")
+        labels = [node.get("text") for node in self.tree().iter("node")]
+        self.assertNotIn("Server settings", labels)
+        self.assertNotIn("Sync failed", labels)
+        self.server.offline.clear()
         self.assertFalse(self.server.uploaded.is_set())
         self.tap("Save note")
         self.assertTrue(self.server.uploaded.wait(10))
         book, = self.server.snapshot["notebooks"]
         self.assertEqual(book["id"], "shop")
         self.assertCountEqual([note["text"] for note in book["notes"]], ["Milk", "Apples"])
+
+    def test_home_indicator_retries_and_settings_explain_http(self):
+        self.tap("Back", "content-desc")
+        self.server.offline.set()
+        self.tap("Synced. Sync now", "content-desc")
+        self.assertTrue(self.server.failed.wait(10))
+        self.server.offline.clear()
+        self.tap("Not synced. Retry sync", "content-desc")
+        self.find("Synced. Sync now", "content-desc")
+        self.tap("Settings", "content-desc")
+        self.tap("HTTP security warning", "content-desc")
+        self.assertFalse(any(node.get("text", "").startswith("HTTP sends notes")
+                             for node in self.tree().iter("node")))
+        self.shell("input", "swipe", "350", "900", "350", "300", "300")
+        self.find("Not synced")
+        self.find("Server not reached")
+        self.find("Synced")
 
     def test_new_note_survives_remote_notebook_deletion(self):
         self.start_new_note()

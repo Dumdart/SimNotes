@@ -20,8 +20,8 @@ class PrivacyTest(unittest.TestCase):
         self.shell("am", "force-stop", "android.simnotes")
         self.shell("run-as", "android.simnotes", "mkdir", "-p", "files")
         fixture = [{"id": "notebook", "name": "Quick notes", "notes": [
-            {"id": "active", "text": "Private active note", "isDone": False},
             {"id": "done", "text": "Private done note", "isDone": True},
+            {"id": "active", "text": "Private active note", "isDone": False},
         ]}]
         self.saved = json.dumps(fixture).encode()
         self.adb("exec-in", "run-as", "android.simnotes", "tee", "files/notebooks.json", contents=self.saved)
@@ -33,6 +33,14 @@ class PrivacyTest(unittest.TestCase):
     def open_about(self):
         self.tap("About & privacy", "content-desc")
         self.find("About SimNotes")
+
+    def test_notebook_cover_previews_only_active_notes_and_opens_notebook(self):
+        self.find("Private active note")
+        nodes = list(self.tree().iter("node"))
+        self.assertFalse(any(node.get("text") == "Private done note" for node in nodes))
+        self.assertFalse(any("sync" in node.get("content-desc", "").lower() for node in nodes))
+        self.tap("Quick notes")
+        self.find("Write a note")
 
     def test_sync_is_opt_in_and_invalid_settings_keep_local_notes(self):
         self.tap("Settings", "content-desc")
