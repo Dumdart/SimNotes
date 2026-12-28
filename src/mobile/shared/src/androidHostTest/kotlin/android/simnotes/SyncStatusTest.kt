@@ -1,14 +1,24 @@
 package android.simnotes
 
+import androidx.compose.ui.graphics.luminance
 import java.io.IOException
 import javax.net.ssl.SSLHandshakeException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SyncStatusTest {
     private val books = listOf(Notebook("id", "Ideas"))
     private val saved = Connection("https://notes.example", Snapshot("server", 1, books), "client", "key")
+
+    @Test
+    fun syncAccentsHaveNonTextContrastOnTheWhiteSurface() {
+        for (color in listOf(SyncColors.unsynced, SyncColors.unverified, SyncColors.synced, SyncColors.httpWarning)) {
+            val contrast = 1.05f / (color.luminance() + 0.05f)
+            assertTrue(contrast >= 3f, "Expected at least 3:1 contrast for $color")
+        }
+    }
 
     @Test
     fun onlyEnabledConnectionsShowAnIndicator() {

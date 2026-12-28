@@ -7,7 +7,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -156,9 +155,9 @@ private class AndroidServerMenu(
 @Composable
 internal fun SyncIcon(status: SyncStatus, description: String? = null) {
     val (icon, tint) = when (status) {
-        SyncStatus.Unsynced -> Res.drawable.ic_cloud_error to Color(0xFFC32D32)
-        SyncStatus.Unverified -> Res.drawable.ic_cloud_off to Color(0xFFAF8200)
-        SyncStatus.Synced -> Res.drawable.ic_cloud_check to Color(0xFF187745)
+        SyncStatus.Unsynced -> Res.drawable.ic_cloud_error to SyncColors.unsynced
+        SyncStatus.Unverified -> Res.drawable.ic_cloud_off to SyncColors.unverified
+        SyncStatus.Synced -> Res.drawable.ic_cloud_check to SyncColors.synced
     }
     Icon(painterResource(icon), description, Modifier.size(26.dp), tint = tint)
 }

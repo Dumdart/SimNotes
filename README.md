@@ -6,7 +6,7 @@ SimNotes is a project for keeping short notes in notebooks, with Android as the 
 
 - Browse notebooks from a card overview, then open a notebook to read, add, or edit notes. A checked note clears from the active list and remains available in that notebook's **View Done** screen.
 - Edit on Android while offline, then sync with a server you configure in settings. The sketch shows a visible sync indicator and brief feedback when a save succeeds or fails. Sync over mobile data is envisioned as a setting.
-- Keep the interface simple, with black, gray, and white and Comic Sans-style lettering. A browser client or extension is a possible follow-up.
+- Keep the notebooks black, gray, and white with Comic Neue lettering. Reserve color for Android sync status and the HTTP warning. A browser client or extension is a possible follow-up.
 - Run the Go service in a container with a database for persistent storage. The sketch explores Nginx in front of the service and a setup command for generating credentials for the mobile client. HTTPS and client authentication are planned.
 
 ## Architecture sketch

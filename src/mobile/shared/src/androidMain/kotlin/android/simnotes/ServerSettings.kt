@@ -15,7 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -117,7 +116,7 @@ internal fun ServerSettings(
             }
             if (enabled) {
                 Text("Sync notebooks with your own server. Offline edits upload when you reconnect.")
-                val warning = Color(0xFFC45800)
+                val warning = SyncColors.httpWarning
                 OutlinedTextField(
                     value = url,
                     onValueChange = {
