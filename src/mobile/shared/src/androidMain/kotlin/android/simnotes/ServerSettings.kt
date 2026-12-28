@@ -3,6 +3,7 @@ package android.simnotes
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -25,6 +27,9 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
+import org.jetbrains.compose.resources.painterResource
+import simnotes.shared.generated.resources.Res
+import simnotes.shared.generated.resources.ic_warning
 
 internal fun syncUrl(input: String, key: String): String {
     val base = input.trim().trimEnd('/')
@@ -57,7 +62,8 @@ internal fun ServerSettings(
     savedKey: String,
     connected: Boolean,
     busy: Boolean,
-    status: String?,
+    problem: String?,
+    status: SyncStatus?,
     onConnect: (String, String) -> Unit,
     onDisable: () -> Unit,
     onBack: () -> Unit,
@@ -110,7 +116,8 @@ internal fun ServerSettings(
                 Switch(checked = enabled, onCheckedChange = null)
             }
             if (enabled) {
-                Text("Connect to your SimNotes server. You can keep editing offline.")
+                Text("Sync notebooks with your own server. Offline edits upload when you reconnect.")
+                val warning = Color(0xFFC45800)
                 OutlinedTextField(
                     value = url,
                     onValueChange = {
@@ -120,14 +127,34 @@ internal fun ServerSettings(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Server URL") },
+                    colors = if (cleartext) OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = warning,
+                        unfocusedBorderColor = warning,
+                        disabledBorderColor = warning,
+                    ) else OutlinedTextFieldDefaults.colors(),
+                    trailingIcon = if (cleartext) {
+                        {
+                            IconButton(onClick = {
+                                Toast.makeText(
+                                    context,
+                                    "HTTP sends notes unencrypted. Use a trusted network. Keys need HTTPS.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }) {
+                                Icon(
+                                    painterResource(Res.drawable.ic_warning),
+                                    contentDescription = "HTTP security warning",
+                                    tint = warning,
+                                )
+                            }
+                        }
+                    } else null,
                     placeholder = { Text("https://notes.example.com") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     enabled = !busy,
                     singleLine = true,
                 )
-                if (cleartext) {
-                    Text("HTTP sends notes unencrypted. Only use a trusted local network. API keys require HTTPS.")
-                } else {
+                if (!cleartext) {
                     OutlinedTextField(
                         value = key,
                         onValueChange = {
@@ -142,12 +169,12 @@ internal fun ServerSettings(
                         singleLine = true,
                     )
                 }
-                if (!localAccess && !cleartext && status != null && status != "Synced") {
+                if (!localAccess && !cleartext && problem != null) {
                     TextButton(onClick = { permission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) }) {
                         Text("Allow local network access")
                     }
                 }
-                (error ?: status?.takeIf { it != "Synced" || url == savedUrl && key == savedKey })?.let { Text(it) }
+                (error ?: problem)?.let { Text(it) }
                 Button(
                     modifier = Modifier.align(Alignment.End),
                     enabled = !busy,
@@ -159,6 +186,7 @@ internal fun ServerSettings(
                         else connect()
                     },
                 ) { Text(if (busy) "Connecting…" else "Connect") }
+                SyncLegend(status.takeIf { url == savedUrl && key == savedKey })
             } else {
                 Text("Your notebooks are saved on this device. Enable sync to connect to a self-hosted server.")
             }
@@ -181,5 +209,33 @@ internal fun ServerSettings(
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
         )
+    }
+}
+
+@Composable
+private fun SyncLegend(status: SyncStatus?) {
+    HorizontalDivider()
+    Text("Sync status", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Tap the cloud on the Notebooks screen to sync now.",
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    for (state in SyncStatus.entries) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SyncIcon(state)
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(state.label, style = MaterialTheme.typography.labelLarge)
+                    if (state == status) {
+                        Text("(current)", Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Text(
+                    state.explanation,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }

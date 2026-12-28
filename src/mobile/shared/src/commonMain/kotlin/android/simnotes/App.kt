@@ -57,7 +57,7 @@ internal expect fun rememberServerMenu(store: NotesStore): ServerMenu?
 
 internal interface ServerMenu {
     @Composable fun Settings(onBack: () -> Unit)
-    @Composable fun Status(onSettings: () -> Unit)
+    @Composable fun Status()
 }
 
 @Composable
@@ -160,10 +160,10 @@ private fun NotebooksApp(store: NotesStore, menu: ServerMenu?, onSettings: () ->
                     else -> "Notebooks"
                 },
                 onBack = ::goBack,
+                status = { if (onGrid) menu?.Status() },
                 onAbout = if (onGrid) onAbout else null,
                 onSettings = if (onGrid && menu != null) onSettings else null,
             )
-            if (recoveryName == null) menu?.Status(onSettings)
             if (recoveryName != null) {
                 Text(
                     "This notebook was deleted. Save your draft in a new notebook named “$recoveryName”?",
@@ -251,6 +251,7 @@ internal fun AppBar(
     onBack: () -> Unit = {},
     onAbout: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
+    status: @Composable () -> Unit = {},
 ) {
     Column {
         Row(
@@ -263,7 +264,13 @@ internal fun AppBar(
                     contentDescription = null,
                     modifier = Modifier.size(36.dp),
                 )
-                Text("SimNotes", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "SimNotes",
+                    Modifier.weight(1f).padding(start = 8.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             } else {
                 TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
                     NoteIcon(Res.drawable.ic_back, description = "Back")
@@ -277,7 +284,7 @@ internal fun AppBar(
                 }
             }
             if (onAbout != null) {
-                Spacer(Modifier.weight(1f))
+                status()
                 IconButton(onClick = onAbout) {
                     NoteIcon(Res.drawable.ic_info, description = "About & privacy")
                 }

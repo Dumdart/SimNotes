@@ -2,22 +2,29 @@ package android.simnotes
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.IOException
+import javax.net.ssl.SSLException
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import simnotes.shared.generated.resources.Res
+import simnotes.shared.generated.resources.ic_cloud_check
+import simnotes.shared.generated.resources.ic_cloud_error
+import simnotes.shared.generated.resources.ic_cloud_off
 
 @Composable
 internal actual fun rememberServerMenu(store: NotesStore): ServerMenu? {
@@ -52,7 +59,7 @@ private class AndroidServerMenu(
 ) : ServerMenu {
     private var busy by mutableStateOf(false)
     private var problem by mutableStateOf<String?>(null)
-    private var synced by mutableStateOf(false)
+    private var lastResult by mutableStateOf(SyncStatus.Unverified)
 
     // The notebook file stores only a reference. Android backup rules exclude preferences.
     fun removeUnusedKeys() {
@@ -71,16 +78,18 @@ private class AndroidServerMenu(
     private suspend fun runSync(action: suspend () -> Unit) {
         if (busy) return
         busy = true
-        problem = null
         try {
             action()
-            synced = true
+            lastResult = SyncStatus.Synced
+            problem = null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
+            lastResult = syncFailure(failure)
             problem = when (failure) {
                 is ServerError -> failure.reason
                 is NotesStorageException -> "Couldn’t save changes on this device."
+                is SSLException -> "Check the server’s HTTPS certificate."
                 is IOException -> "Offline. Changes stay on this device."
                 is SyncConflict -> "The server changed. Retry sync."
                 else -> "Check the server address and response."
@@ -103,7 +112,8 @@ private class AndroidServerMenu(
             savedKey = saved?.let { keys.getString(it.credentialId, null) }.orEmpty(),
             connected = saved?.enabled == true,
             busy = busy,
-            status = problem ?: if (synced && saved?.enabled == true) "Synced" else null,
+            problem = problem,
+            status = syncStatus(saved, store.notebooks, lastResult),
             onConnect = { url, key ->
                 scope.launch {
                     runSync {
@@ -123,7 +133,7 @@ private class AndroidServerMenu(
                     try {
                         store.persist(store.notebooks, saved.copy(enabled = false))
                         problem = null
-                        synced = false
+                        lastResult = SyncStatus.Unverified
                     } catch (_: NotesStorageException) {
                         problem = "Couldn’t disable sync. Try again."
                     }
@@ -134,26 +144,21 @@ private class AndroidServerMenu(
     }
 
     @Composable
-    override fun Status(onSettings: () -> Unit) {
-        val saved = store.connection ?: return
-        if (!saved.enabled) return
-        val pending = saved.pending != null || saved.baseline.notebooks != store.notebooks
-        val label = when {
-            busy -> "Syncing…"
-            problem != null -> "Sync failed"
-            pending -> "Saved on this device"
-            synced -> "Synced"
-            else -> "Waiting to sync"
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
-            problem?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { scope.launch { refresh() } }) { Text("Retry sync") }
-                    TextButton(onClick = onSettings) { Text("Server settings") }
-                }
-            }
+    override fun Status() {
+        val status = syncStatus(store.connection, store.notebooks, lastResult) ?: return
+        val action = if (status == SyncStatus.Synced) "Sync now" else "Retry sync"
+        IconButton(enabled = !busy, onClick = { scope.launch { refresh() } }) {
+            SyncIcon(status, if (busy) "Syncing" else "${status.label}. $action")
         }
     }
+}
+
+@Composable
+internal fun SyncIcon(status: SyncStatus, description: String? = null) {
+    val (icon, tint) = when (status) {
+        SyncStatus.Unsynced -> Res.drawable.ic_cloud_error to Color(0xFFC32D32)
+        SyncStatus.Unverified -> Res.drawable.ic_cloud_off to Color(0xFFAF8200)
+        SyncStatus.Synced -> Res.drawable.ic_cloud_check to Color(0xFF187745)
+    }
+    Icon(painterResource(icon), description, Modifier.size(26.dp), tint = tint)
 }
