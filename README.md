@@ -16,6 +16,10 @@ Open `src/mobile` in Android Studio and run the `androidApp` configuration on a 
 
 ## Running the sync server
 
+For self-hosting, Docker Compose runs the Go API with a persistent SQLite volume. Choose Cloudflare Tunnel for a public HTTPS URL without opening an inbound port, or use NGINX on port 443 with a certificate you manage. [Deployment guide](deployment/README.md)
+
+### Running without Docker
+
 Install Go 1.27.3 or later and run these commands from the repository root. [Go module](src/api/go.mod)
 
 ```sh
