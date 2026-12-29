@@ -24,6 +24,14 @@ private val Ink = Color(0xFF1A1A1A)
 private val Muted = Color(0xFF555555)
 private val Paper = Color(0xFFF4F4F4)
 
+// Keep the notebook palette grayscale. Only sync states and the HTTP warning use color.
+internal object SyncColors {
+    val unsynced = Color(0xFFC32D32)
+    val unverified = Color(0xFFAF8200)
+    val synced = Color(0xFF187745)
+    val httpWarning = Color(0xFFC45800)
+}
+
 private val NoteColors = lightColorScheme(
     primary = Ink,
     onPrimary = Color.White,

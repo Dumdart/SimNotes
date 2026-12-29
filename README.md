@@ -1,68 +1,73 @@
 # SimNotes
 
-SimNotes is a project for keeping short notes in notebooks, with Android as the first client and a server you can host yourself. The first milestone is a shared shopping list you can update even when your phone is offline.
+SimNotes keeps short notes and lists in notebooks on Android and iOS. Both apps save notes on the device, so you can keep writing offline. On Android, you can optionally sync with a server you host and share a library across devices.
 
-## Product vision
+## Using the app
 
-- Browse notebooks from a card overview, then open a notebook to read, add, or edit notes. A checked note clears from the active list and remains available in that notebook's **View Done** screen.
-- Edit on Android while offline, then sync with a server you configure in settings. The sketch shows a visible sync indicator and brief feedback when a save succeeds or fails. Sync over mobile data is envisioned as a setting.
-- Keep the interface simple, with black, gray, and white and Comic Sans-style lettering. A browser client or extension is a possible follow-up.
-- Run the Go service in a container with a database for persistent storage. The sketch explores Nginx in front of the service and a setup command for generating credentials for the mobile client. HTTPS and client authentication are planned.
+Open a notebook from the overview. Each cover shows a preview of its first unfinished note. When you check off a note, it moves to **⋮ → View Done**. Tap **Restore** to put it back in its original place.
 
-## Architecture sketch
+On Android, set up sync under **Notebooks → ⋮ → Server settings**. The first connection combines the notebooks on your phone with those on the server. Everyone connected to that server shares the same library. Once sync is enabled, tap the cloud in the Notebooks header to sync immediately. [Android sync setup](src/mobile/README.md#android-sync)
 
-![SimNotes sketch showing the Android notebook overview and editor, offline sync, and a self-hosted Go service backed by a database](docs/SimNotes.svg)
+[Notebook overview](src/mobile/docs/notebook-overview/home.png) · [Android server settings](src/mobile/docs/notebook-overview/settings.png)
 
-Explore the [mobile wireframes](docs/wireframes) for the note-taking, editing, sync, and completed-note flows.
+## Building the mobile apps
 
-## Current status
+Open `src/mobile` in Android Studio and run the `androidApp` configuration on a device or emulator. The mobile guide covers SDK requirements, building the iOS app in Xcode, and running tests. [Mobile development guide](src/mobile/README.md)
 
-The Go API is the active backend. It stores checklists and their notes in SQLite and keeps them across restarts. The Python prototype is archived under [archive/api](archive/api).
+## Running the sync server
 
-The Android and iOS apps support creating notebooks, editing notes, and restoring completed notes from **View Done**. Both apps save notes locally and work offline. Android also supports optional [self-hosted sync](src/mobile/README.md#android-sync).
-
-## Mobile
-
-Open [src/mobile](src/mobile) in Android Studio and run the `androidApp` configuration on an emulator or device. See the [mobile README](src/mobile/README.md) for SDK requirements, iOS setup, and test commands.
-
-## Run the Go API
-
-Install Go 1.27.3 or later as required by [go.mod](src/api/go.mod). Run these commands from the repository root.
+Install Go 1.27.3 or later and run these commands from the repository root. [Go module](src/api/go.mod)
 
 ```sh
 cd src/api
 go run ./cmd/api
 ```
 
-The server listens on port `8167` on all network interfaces by default. Run `curl http://localhost:8167/` (or `curl.exe` in Windows PowerShell) to check that it returns HTTP 200 with `{"status":"ok"}`. To reach it from another device on the same network, use the computer's LAN address, such as `http://10.98.52.72:8167/`. You can restrict it to the local computer with `-listen localhost:8167`. Binding all interfaces makes the API reachable on every network connected to the computer, so use it only on trusted networks. API authentication is disabled unless `SIMNOTES_API_KEY` is set.
+In a second terminal, check that the server responds. On Windows PowerShell, use `curl.exe`.
 
-The server opens `../db/sim_notes.db` relative to its working directory. When launched from `src/api`, it creates or opens `src/db/sim_notes.db` at startup. A new database starts empty. For a compiled server, pass `-db-path` with an absolute filename and reuse it across launches.
+```sh
+curl http://localhost:8167/
+```
 
-On Unix, the server restricts the default database directory and creates new database directories with mode `0700` to protect the database and SQLite journal files. An existing custom database directory must already be accessible only to its owner. On Windows, use a directory whose access permissions are restricted to the service account.
+A running server returns HTTP 200 with `{"status":"ok"}`. By default, the server listens on port 8167 on all network interfaces. Use the host computer’s LAN address to connect from a phone on the same network. For local-only development, start the server with `-listen localhost:8167`.
 
-Run `go run ./cmd/api -env dev` to enable [Swagger UI](http://localhost:8167/docs). The compiled binary also accepts `-env dev`.
+### Authentication and storage
 
-To enable API authentication, set `SIMNOTES_API_KEY` in the server process environment before starting it. Send the raw key in the `Authorization` header for every API operation, including the health check. An unset or empty variable leaves API authentication disabled. In dev mode, open Swagger UI without a key and use **Authorize** to enter the key for API requests.
+Set `SIMNOTES_API_KEY` in the server’s environment to require authentication. Send the key as the value of the `Authorization` header for API requests, including the health check. An empty or unset key leaves the API open. Android requires HTTPS for connections that use an API key. [Android connection requirements](src/mobile/README.md#android-sync)
 
-From `src/api`, run `go test ./...` for the full backend test suite. If you have Make, use `make run` or `make test` as shortcuts. To build a runnable Windows binary, use `go build -o bin/simnote.exe ./cmd/api`.
+The Go server stores notebooks and notes in SQLite. When you start it from `src/api`, it creates or opens `src/db/sim_notes.db`. Use `-db-path` with an absolute path to reuse the same database when running the server from another directory. On Unix, the server creates database directories with mode `0700` and requires an existing custom directory to be accessible only to its owner. On Windows, restrict the directory to the account running the server.
 
-### API logs
+### Development commands
 
-The API writes one JSON record per line to stderr and appends the same records to `logs/simnotes.log` relative to the working directory. It creates the parent directory if needed. If the file cannot be opened, startup exits with an error on stderr.
+Run these commands from `src/api`.
+
+| Command | What it does |
+| --- | --- |
+| `go run ./cmd/api -env dev` | Starts the server with Swagger UI and the OpenAPI specification |
+| `go test ./...` | Runs the backend tests |
+| `go build -o bin/simnote.exe ./cmd/api` | Builds a Windows executable |
+
+If you use Make, `make run`, `make dev`, and `make test` are shortcuts. In dev mode, open Swagger UI at [localhost:8167/docs](http://localhost:8167/docs). If the API requires a key, enter it using **Authorize** before trying an API request.
+
+### Logs
+
+The server writes JSON logs to stderr and appends the same records to `logs/simnotes.log` relative to the working directory. It creates the parent directory if needed. If it can’t open the log file, startup fails and reports the error on stderr.
 
 ```sh
 go run ./cmd/api -env dev -log-file logs/dev.log -log-level info
 ```
 
-`-log-file` accepts an absolute or relative path. `-log-level` defaults to `info`. Use `warn` to retain client and server failures or `error` to retain server failures only. `trace` and `debug` are also accepted.
+Use `-log-file` to choose another location and `-log-level` to adjust the amount of detail. The default is `info`. Use `warn` to keep client and server failures or `error` to keep server failures only. The server also accepts `debug` and `trace`.
 
-Request completion records include a server-generated request ID, HTTP method, route template, response status, bytes written, and duration in milliseconds. At `debug` level, the API also records when each request starts. Handler panics record the stack and panic type under the same request ID. Logs omit note and checklist content, raw URLs, query strings, and request headers. Log files grow as the server runs. To rotate a file, stop the API, archive the file, and restart the API.
+Each completed request records its ID, method, route template, response status, bytes written, and duration. At `debug` level, the server also logs when requests start. If a handler panics, the server logs the panic type and stack under the same request ID. Logs omit note and checklist content, raw URLs, query strings, and headers. To rotate the log, stop the server, archive the file, and restart it.
 
-### Endpoints
+### API endpoints
+
+The API calls notebooks *checklists*. See the [OpenAPI specification](src/api/cmd/api/openapi.yml) for request and response details.
 
 | Method | Path | Action |
 | --- | --- | --- |
-| GET | / | Health Check |
+| GET | / | Check whether the server is running |
 | GET | /sync | Read the library, server ID and revision |
 | POST | /sync | Apply a complete library at a matching revision and return the current snapshot |
 | GET | /checklists | List checklists with their notes |
@@ -78,3 +83,7 @@ Request completion records include a server-generated request ID, HTTP method, r
 | GET | /notes | List all notes as `{"notes": [...]}` |
 | GET | /docs | Redirect to Swagger UI in dev mode without an API key |
 | GET | /openapi.yaml | Serve the OpenAPI specification in dev mode without an API key |
+
+## Project history
+
+The original architecture sketch and mobile wireframes show early design ideas. The old Python API prototype is also archived. [Architecture sketch](docs/SimNotes.svg) · [Historical wireframes](docs/wireframes/README.md) · [Python prototype](archive/api)

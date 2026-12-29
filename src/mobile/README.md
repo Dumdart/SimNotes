@@ -2,7 +2,9 @@
 
 Android and iOS client for SimNotes, built with Kotlin Multiplatform and Compose Multiplatform. Both apps use the UI and Kotlin code in `shared`.
 
-Create notebooks and write or edit multiline notes. Checking a note moves it to that notebook’s **⋮ → View Done** menu. Choose **Restore** to return it to its original place. SimNotes saves changes in app-private storage and works offline from the first launch.
+Tap a notebook cover to open it. Each cover previews the first unfinished note. Create notebooks and write or edit multiline notes. Checking a note moves it to that notebook’s **⋮ → View Done** menu. Choose **Restore** to return it to its original place. SimNotes saves changes in app-private storage and works offline from the first launch.
+
+See the [current notebook overview](docs/notebook-overview/home.png) and [Android server settings](docs/notebook-overview/settings.png) for the implemented design. The [original wireframes](../../docs/wireframes/README.md) are historical and show older layouts.
 
 The shared interface bundles [Comic Neue](https://github.com/crozynski/comicneue) under the [SIL Open Font License](shared/src/commonMain/composeResources/files/comic_neue_ofl.txt).
 
@@ -23,7 +25,15 @@ with `python scripts/build_policy_site.py`.
 
 Open **Notebooks → ⋮ → Server settings**, enable sync, enter your server base URL and optional API key, then choose **Connect**. The first connection combines your local notebooks with those on the server. Everyone using that server shares the same library. Use HTTPS with a trusted certificate. For an emulator with the development server running on the host, use `http://10.0.2.2:8167`. For a phone on the same local network, enter the computer's LAN address, such as `http://10.98.52.72:8167`. Unencrypted HTTP is restricted to private or loopback IP literals without API keys.
 
-Android syncs while the app is open, after edits and every 30 seconds. **Retry sync** resends pending changes. Edits to different fields combine. A pending local change wins if both sides changed the same field. Editing a remotely deleted note preserves a new copy. **View Done** and **Restore** sync too.
+For HTTP addresses, tap **!** in the orange Server URL field to read the security warning.
+
+Android syncs while the app is open, after edits and every 30 seconds. Tap the cloud beside **About & privacy** on the Notebooks screen to sync immediately. Server settings also explains the three icons when sync is enabled.
+
+- A red cloud with a cross means changes are waiting to upload or sync failed.
+- A yellow cloud with a slash means there are no pending edits, but the app has yet to confirm the server’s current state.
+- A green cloud with a check means the last sync succeeded and there are no pending edits.
+
+Edits to different fields combine. A pending local change wins if both sides changed the same field. Editing a remotely deleted note preserves a new copy. **View Done** and **Restore** sync too.
 
 Disabling sync pauses transfers and keeps the library on the device. Switching servers first saves to the previous server, then replaces this device’s library with the new server’s notebooks. If either server is unavailable, retry later. **Delete all notes** clears this device and disconnects it. Deleting a single note syncs that deletion.
 
