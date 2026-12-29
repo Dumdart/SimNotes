@@ -4,7 +4,13 @@
 
 SimNotes organizes short, free-form notes in notebooks. The first milestone is a shared shopping list you can edit offline on Android and sync with a self-hosted Go server. Android and iOS already save notes locally. Sync and persistent server storage are planned.
 
-Consult [the wireframes](docs/wireframes/) before changing notebook flows. Keep the interface grayscale with Comic Neue. Checking a note moves it to that notebook's **View Done** screen, where **Restore** returns it to its original position.
+## Mobile Design
+
+- Use the running app and shared Compose UI as the design reference. See the [current notebook overview](src/mobile/docs/notebook-overview/home.png) and [Android server settings](src/mobile/docs/notebook-overview/settings.png) for examples. The [original wireframes](docs/wireframes/README.md) are stale and retained for historical context.
+- Use Comic Neue and a grayscale palette for the shared interface. The notebook overview uses an adaptive grid of covers with a subtle spine, a visible page edge, and a preview of the first unfinished note. Keep the grid readable on narrow screens and at larger text sizes.
+- Reserve color for Android sync status and the HTTP warning. Use a red cloud with a cross for pending edits or sync errors, a yellow cloud with a slash when there are no pending edits and the server is unverified or unreachable, and a green cloud with a check after a successful sync with no pending edits. Put the tappable cloud beside the information button on the Notebooks screen when sync is enabled. Explain the icons in Server settings and provide accessible labels so color is never the only cue.
+- In Server settings, use an orange outline and tappable exclamation icon for HTTP URLs. The icon shows the warning in a toast.
+- Checking a note moves it to that notebook's **View Done** screen, where **Restore** returns it to its original position.
 
 ## Project Structure
 

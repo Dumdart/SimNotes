@@ -4,6 +4,8 @@ Android and iOS client for SimNotes, built with Kotlin Multiplatform and Compose
 
 Tap a notebook cover to open it. Each cover previews the first unfinished note. Create notebooks and write or edit multiline notes. Checking a note moves it to that notebook’s **⋮ → View Done** menu. Choose **Restore** to return it to its original place. SimNotes saves changes in app-private storage and works offline from the first launch.
 
+See the [current notebook overview](docs/notebook-overview/home.png) and [Android server settings](docs/notebook-overview/settings.png) for the implemented design. The [original wireframes](../../docs/wireframes/README.md) are historical and show older layouts.
+
 The shared interface bundles [Comic Neue](https://github.com/crozynski/comicneue) under the [SIL Open Font License](shared/src/commonMain/composeResources/files/comic_neue_ofl.txt).
 
 The notebook logo is used in the shared app header and both platform launchers.
