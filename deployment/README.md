@@ -34,11 +34,13 @@ deployment/nginx/certs/privkey.pem
 
 The directory is ignored by Git. Keep the private key accessible only to the deployment account and the container. The [proxy configuration](nginx/nginx.conf) accepts HTTPS for a single site and forwards requests to `http://api:8167` on the Compose network.
 
+Android uploads the whole library in each sync. NGINX accepts requests up to 32 MiB at `/sync` and returns HTTP 413 for larger requests. If your library needs more space, increase `client_max_body_size` in the sync location and reload NGINX. Other routes use the default 1 MiB limit. [NGINX request body limits](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size)
+
 ```sh
 docker compose -f deployment/nginx/compose.yaml up -d --build
 ```
 
-Manage certificate issuance and renewal outside Compose. After replacing the files, validate the configuration and reload NGINX.
+Manage certificate issuance and renewal outside Compose. After replacing the certificate files or editing the proxy configuration, validate it and reload NGINX. During API-only updates, NGINX refreshes the API container address through Docker DNS.
 
 ```sh
 docker compose -f deployment/nginx/compose.yaml exec nginx nginx -t
