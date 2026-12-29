@@ -1,0 +1,14 @@
+services:
+  api:
+    container_name: simnotes-api
+    image: simnotes-api
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8167:8167"
+    volumes:
+      - simnotes-data:/data
+
+volumes:
+  simnotes-data:
+    external: true
