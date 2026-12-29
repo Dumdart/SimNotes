@@ -16,6 +16,8 @@ Open `src/mobile` in Android Studio and run the `androidApp` configuration on a 
 
 ## Running the sync server
 
+For self-hosting with Docker Compose, see [Deploying SimNotes with Cloudflare Tunnel or NGINX](deployment/README.md).
+
 Install Go 1.27.3 or later and run these commands from the repository root. [Go module](src/api/go.mod)
 
 ```sh

@@ -1,0 +1,23 @@
+services:
+  nginx:
+    image: nginx:1.30
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    build: ../../src/api
+    env_file:
+      - ../../src/api/api.env
+    volumes:
+      - simnotes-data:/data
+    restart: unless-stopped
+
+volumes:
+  simnotes-data:
+    external: true

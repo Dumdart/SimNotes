@@ -5,14 +5,6 @@ services:
     env_file:
       - cloudflare.env
     depends_on:
-      - nginx
-    restart: unless-stopped
-
-  nginx:
-    image: nginx:1.30
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
       - api
     restart: unless-stopped
 
