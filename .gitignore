@@ -5,7 +5,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .idea
-.env
+*.env
 
 # Python virtual environments
 .venv/
